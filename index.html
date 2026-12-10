@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Pianoläraren</title>
+<title>Pecefulpiano</title>
 <meta name="claude:search" content="En pianolärare för surfplatta i liggande läge med stort tangentbord och fallande toner som visar vilken tangent och vilket finger som ska spelas härnäst. Man söker eller pratar in en låt, och appen väntar steg för steg tills rätt ton spelas på skärmen, via mikrofon eller MIDI. Påminner om Synthesia och Simply Piano men enklare, med låtar som L's Theme från Death Note, Tetris och Blinka lilla.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
@@ -54,6 +54,13 @@ button svg{width:22px;height:22px}
 .say b{color:var(--next)}
 .say.ok b{color:var(--ok)}
 .bar{position:absolute;left:0;bottom:0;height:4px;background:var(--ok);transition:width .3s}
+.band{display:flex;gap:4px;flex-wrap:wrap}
+.ins{flex-direction:column;gap:1px;min-width:52px;min-height:52px;padding:4px 4px 3px;border-radius:12px;background:transparent;border-color:var(--line);color:var(--dim)}
+.ins svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ins span{font:700 10.5px/1 Nunito,sans-serif;white-space:nowrap}
+.ins.on{background:var(--ok);border-color:var(--ok);color:#06302b}
+.ins:disabled{opacity:.22}
+@media (max-width:1100px){.ins span{display:none}.ins{min-width:44px;min-height:44px}}
 .hear{font-size:13px;color:var(--dim);white-space:nowrap}
 .mpanel{display:flex;align-items:center;gap:10px}
 .meter{position:relative;width:120px;height:12px;border-radius:6px;background:#120c1b;overflow:hidden;border:1px solid var(--line)}
@@ -127,7 +134,7 @@ button.big{font-size:18px;min-height:50px;padding:0 18px}
 <body>
 <div class="app">
  <div class="top">
-  <h1>Piano<span>läraren</span></h1>
+  <h1>Peceful<span>piano</span></h1>
   <form class="find" id="find" autocomplete="off">
    <input id="q" type="text" enterkeyhint="go" placeholder="Skriv eller säg en låt … t.ex. Death Note" aria-label="Låtnamn">
    <button type="button" id="micQ" title="Säg låtens namn" aria-label="Säg låtens namn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -141,6 +148,7 @@ button.big{font-size:18px;min-height:50px;padding:0 18px}
   <div class="info">
    <button id="star" class="starb" title="Stjärnmarkera låten" aria-label="Stjärnmarkera låten" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg></button>
    <div><div class="title" id="title">Välj en låt</div><div class="sub" id="sub">Tryck på en låt ovanför</div></div>
+   <div class="band" id="band" role="group" aria-label="Kompinstrument"></div>
    <div class="hear" id="hear"></div>
    <div class="say" id="say"></div>
    <div class="bar" id="bar" style="width:0"></div>
@@ -376,6 +384,71 @@ function tone(m,dur=.5,vol=.28){const a=audio();if(!a)return;const t=a.currentTi
  micMuteUntil=performance.now()+(dur+.6)*1000;
 }
 
+/* ===== Kompband: tonart och ackord räknas fram ur melodin (inte originalets ackord) ===== */
+const KMAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],KMIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+const pcOf=m=>((m%12)+12)%12;
+function keyOf(ns){const h=Array(12).fill(0);ns.forEach(n=>h[pcOf(n.m)]+=n.d);const last=ns.length?pcOf(ns[ns.length-1].m):-1,first=ns.length?pcOf(ns[0].m):-1;
+ const mean=a=>a.reduce((x,y)=>x+y,0)/12,hm=mean(h);let b={s:-1e9,k:0,minor:false};
+ for(let k=0;k<12;k++)for(const [pr,mi] of [[KMAJ,false],[KMIN,true]]){const pm=mean(pr);let sxy=0,sxx=0,syy=0;for(let i=0;i<12;i++){const x=h[(i+k)%12]-hm,y=pr[i]-pm;sxy+=x*y;sxx+=x*x;syy+=y*y}
+  let s=sxy/Math.sqrt(sxx*syy||1);if(last===k)s+=.25;if(first===k)s+=.05;const t3=(k+(mi?3:4))%12;if(last===t3||last===(k+7)%12)s+=.05;if(s>b.s)b={s,k,minor:mi}}return b}
+function harmonize(ns){
+ const key=keyOf(ns),C=key.minor?[[0,"m",1],[5,"m",.85],[7,"",.85],[8,"",.8],[3,"",.6],[10,"",.7]]:[[0,"",1],[5,"",.9],[7,"",.9],[9,"m",.8],[2,"m",.6],[4,"m",.4]];
+ const segs=[];let beat=0,seg=null;
+ ns.forEach((n,i)=>{const b=Math.floor(beat/2+1e-6);if(!seg||n.start||b!==seg.b){seg={b,from:i,to:i};segs.push(seg)}seg.to=i;beat+=n.d});
+ let prev=-1;
+ segs.forEach((g,si)=>{let best=null;const end=g.to===ns.length-1||ns[g.to+1]&&ns[g.to+1].start;
+  for(const [deg,q,w] of C){const root=(key.k+deg)%12,tones=[0,q==="m"?3:4,7].map(x=>(root+x)%12);let s=w*.6+(deg===0&&end?.8:0)+(prev===root?.15:0);
+   for(let i=g.from;i<=g.to;i++){const pc=pcOf(ns[i].m);s+=(tones.includes(pc)?1:-.5)*ns[i].d*(i===g.from?1.5:1)}
+   if(!best||s>best.s)best={s,root,tones}}
+  prev=best.root;for(let i=g.from;i<=g.to;i++){ns[i].ch=best;ns[i].chStart=i===g.from}});
+ return key;
+}
+const INS=[
+ ["drums","Trummor",'<ellipse cx="12" cy="10" rx="8" ry="3"/><path d="M4 10v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M6 3l5 5M18 3l-5 5"/>'],
+ ["bass","Bas",'<path d="M13 11l8-8M18 2l3 3"/><path d="M10 9c-2-2-6-1-7 2s1 5 2 6 3 3 6 2 4-5 2-7z"/><circle cx="8" cy="14" r="1"/>'],
+ ["guitar","Gitarr",'<path d="M14 10l6-6M18 2l4 4"/><path d="M11 8c-1-1-4-1-5 1-2 0-4 2-3 5 0 3 4 7 7 7 3 1 5-1 5-3 2-1 2-4 1-5z"/><circle cx="10" cy="14" r="1.6"/>'],
+ ["keys","Ackordpiano",'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14M13 5v14M18 5v14"/><path d="M6.5 5v7h3V5M16.5 5v7h3V5" fill="currentColor"/>'],
+ ["strings","Stråkar",'<path d="M12 3c-2 1-2 4 0 5-3 1-4 4-3 7 1 4 5 5 7 2 2-3 0-6-2-6 2-1 2-4 0-5z"/><path d="M3 21L21 3"/>'],
+ ["bells","Klockspel",'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>'],
+ ["synth","Synth",'<path d="M2 12h3V6h4v12h4V6h4v6h5"/>'],
+ ["clap","Handklapp",'<path d="M9 3l3 7M5 6l5 7M15 3l-3 7M19 6l-5 7"/><path d="M6 14c0 4 3 7 6 7s6-3 6-7"/>']
+];
+const FIT={pop:["drums","bass","guitar","keys","synth","clap"],jul:["bells","strings","bass","keys","guitar","drums","clap"],film:["strings","drums","bass","keys","synth","bells"],klassiskt:["strings","keys","bass","bells"],barn:["bells","guitar","keys","bass","clap","drums"]};
+const FITS={lstheme:["strings","keys","bass","bells","drums"],tetris:["synth","drums","bass","keys"],megalovania:["synth","drums","bass","keys"],nokia:["bells","synth","keys"],hedwig:["bells","strings","keys","bass"],carolbells:["bells","strings","keys","bass"],jaws:["strings","bass","drums"],imperial:["strings","drums","bass"],starwars:["strings","drums","bass","bells"]};
+let band=new Set(LS.get("band",[])),bandOut=null;
+const fits=()=>song?(FITS[song.id]||FIT[song.cat]||FIT.pop):[];
+function drawBand(){const f=fits();$("band").innerHTML=INS.map(([k,l,svg])=>{const ok=f.includes(k),on=ok&&band.has(k);
+ return `<button class="ins${on?" on":""}" data-k="${k}" ${ok?"":"disabled"} aria-pressed="${on}" title="${l}${ok?"":" passar inte den här låten"}"><svg viewBox="0 0 24 24">${svg}</svg><span>${l}</span></button>`}).join("")}
+$("band").addEventListener("click",e=>{const b=e.target.closest(".ins");if(!b||b.disabled)return;const k=b.dataset.k;audio();
+ if(band.has(k))band.delete(k);else{band.add(k);const n=N[cur]||N[0];if(n)bandHit(n,.6,[k])}LS.set("band",[...band]);drawBand();
+ if(band.size&&micT)toast("Tips: använd hörlurar i iPaden, så hör mikrofonen bara keyboardet")});
+/* --- ljud --- */
+function bOut(){const a=audio();if(!bandOut){bandOut=a.createGain();bandOut.gain.value=.55;bandOut.connect(master)}return a}
+function osc(a,type,f,t,dur,vol,opt={}){const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(opt.to)o.frequency.exponentialRampToValueAtTime(opt.to,t+(opt.tt||.1));if(opt.det)o.detune.value=opt.det;
+ let node=o;if(opt.lp){const fl=a.createBiquadFilter();fl.type="lowpass";fl.frequency.value=opt.lp;o.connect(fl);node=fl}
+ const at=opt.at||.005;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+at);g.gain.setTargetAtTime(0,t+Math.max(at,dur*(opt.hold||.3)),dur*(opt.rel||.35));
+ node.connect(g);g.connect(bandOut);o.start(t);o.stop(t+dur*2+.5)}
+let nbuf=null;function noise(a,t,dur,vol,type,freq){if(!nbuf){nbuf=a.createBuffer(1,a.sampleRate,a.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nbuf;f.type=type;f.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(bandOut);s.start(t);s.stop(t+dur+.05)}
+const hz=m=>440*2**((m-69)/12);
+const near=(pc,lo)=>{let m=lo+((pc-lo)%12+12)%12;return m};
+/* ett slag i kompet för ton n som varar sec sekunder */
+let hitNo=0;
+function bandHit(n,sec,only){const act=(only||[...band]).filter(k=>fits().includes(k));if(!act.length||!n.ch)return;const a=bOut(),t=a.currentTime+.01,ch=n.ch,st=n.chStart||only;hitNo++;
+ const len=Math.max(.25,Math.min(sec,2));
+ if(micT)micMuteUntil=Math.max(micMuteUntil,performance.now()+220);
+ for(const k of act){
+  if(k==="drums"){if(st||hitNo%2){osc(a,"sine",150,t,.25,.9,{to:45,tt:.12})}else noise(a,t,.18,.5,"bandpass",1800);noise(a,t,.05,.25,"highpass",7000);if(sec>.45)noise(a,t+sec/2,.05,.18,"highpass",7000)}
+  if(k==="clap"&&!(hitNo%2)){noise(a,t,.12,.6,"bandpass",1200);noise(a,t+.012,.1,.4,"bandpass",1500)}
+  if(k==="bass"&&st){osc(a,"triangle",hz(near(ch.root,33)),t,len*1.2,.55,{lp:600,hold:.6});osc(a,"sawtooth",hz(near(ch.root,33)),t,len,.12,{lp:400})}
+  if(k==="keys"&&st)ch.tones.forEach(pc=>osc(a,"triangle",hz(near(pc,52)),t,len*1.2,.13,{hold:.4}));
+  if(k==="guitar"&&(st||n.d>=1))ch.tones.concat(ch.tones[0]).forEach((pc,i)=>osc(a,"sawtooth",hz(near(pc,i>2?60:48)),t+i*.018,.6,.07,{lp:1800,hold:.05,rel:.5}));
+  if(k==="strings"&&st)ch.tones.forEach((pc,i)=>[-8,8].forEach(d=>osc(a,"sawtooth",hz(near(pc,55)),t,Math.max(len*1.5,1),.035,{lp:1400,at:.18,hold:.7,rel:.5,det:d})));
+  if(k==="bells"){osc(a,"sine",hz(n.m+12),t,.9,.12,{hold:.02,rel:.6});osc(a,"sine",hz(n.m+12)*2.76,t,.4,.03,{hold:.02,rel:.3})}
+  if(k==="synth"){const arp=[...ch.tones,ch.tones[1]].map(pc=>near(pc,60)),stp=Math.max(.08,Math.min(.18,sec/4));arp.forEach((m,i)=>{if(i*stp<sec)osc(a,"square",hz(m),t+i*stp,stp*.9,.05,{lp:2500,hold:.5,rel:.2})})}
+ }
+}
+
 /* ===== Tillstånd ===== */
 let mode="idle",song=null,N=[],cur=0,miss=0,tries=0,lo=60,hi=84,keyEls={},demoT=null,tempo=100,pct=100,errs=new Set();
 const best=LS.get("best5",{}); /* nytt betyg 0–5, gamla 0–3 sparas inte vidare */
@@ -468,7 +541,7 @@ function load(s,isOwn){
  chips();mark();
  if(p.bad.length)toast("Hoppade över: "+p.bad.slice(0,5).join(" "));
  else if(s.src)toast(s.src);
- setStar();mode="idle";listen();
+ harmonize(N);drawBand();setStar();mode="idle";listen();
 }
 function setStar(){const b=$("star");b.hidden=!song||!song.id;const on=!!song&&favs.has(song.id);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);b.title=on?"Ta bort stjärnan":"Stjärnmarkera låten"}
 $("star").onclick=()=>{if(!song||!song.id)return;if(favs.has(song.id)){favs.delete(song.id);toast("Borttagen från Stjärnmarkerade")}else{favs.add(song.id);toast("Sparad i Stjärnmarkerade")}LS.set("fav",[...favs]);setStar();cats();chips()};
@@ -476,7 +549,7 @@ function input(m,via){
  if(!song||mode!=="play"||cur>=N.length)return;
  const want=N[cur].m;
  const ok=via==="tap"||via==="key"?m===want:((m-want)%12===0);
- if(ok){flash(want,"good");cur++;tries=0;
+ if(ok){flash(want,"good");bandHit(N[cur],60/bpm()*N[cur].d);cur++;tries=0;
   const s=$("say");s.className="say ok";s.innerHTML=["<b>Snyggt!</b>","<b>Rätt!</b>","<b>Bra!</b>","<b>Ja!</b>"][cur%4];
   if(cur>=N.length)return setTimeout(done,350);
   setTimeout(mark,via==="mic"?120:180);
@@ -512,14 +585,14 @@ function setMode(m){mode=m;
  $("demo").classList.toggle("on",m==="listen");$("demo").lastChild.textContent=m==="listen"?"Stopp":"Lyssna";
  $("self").classList.toggle("on",m==="play");
  $("stT").textContent=song?song.title:"";
- if(m==="idle"&&song){cur=0;mark();$("say").innerHTML="Lyssna eller <b>spela själv</b>"}
+ if(m==="idle"&&song){cur=0;mark();$("say").innerHTML=""}
 }
 function stopDemo(){if(demoT){clearTimeout(demoT);demoT=null}if(mode==="listen")setMode("idle")}
 function listen(){
  if(!song)return;audio();if(demoT)clearTimeout(demoT);close();setMode("listen");let i=0;cur=0;
  const step=()=>{
   if(i>=N.length){demoT=null;cur=0;setMode("idle");$("stT").textContent="Din tur!";return}
-  cur=i;mark();$("say").innerHTML="Lyssna …";const n=N[i],sec=60/bpm()*n.d;tone(n.m,Math.min(sec,1.2));flash(n.m,"good");i++;
+  cur=i;mark();$("say").innerHTML="Lyssna …";const n=N[i],sec=60/bpm()*n.d;tone(n.m,Math.min(sec,1.2));bandHit(n,sec);flash(n.m,"good");i++;
   demoT=setTimeout(step,sec*1000);
  };demoT=setTimeout(step,250);
 }
