@@ -84,6 +84,8 @@ button.big{font-size:18px;min-height:50px;padding:0 18px}
 .start button{min-height:64px;font-size:22px;padding:0 26px;border-radius:18px}
 .start button svg{width:28px;height:28px}
 .tempo{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 12px;min-height:44px;font-weight:800}
+.tlab{min-height:36px;min-width:0;padding:0 8px;background:transparent;border:0;font:800 16px Nunito,sans-serif;text-decoration:underline dotted;text-underline-offset:4px}
+#tv{min-width:52px;text-align:right;white-space:nowrap}
 .tempo input{width:100px;accent-color:var(--next)}
 .kbw{position:relative;height:clamp(150px,30vh,260px)}
 .kb{position:absolute;inset:0;touch-action:none}
@@ -161,7 +163,7 @@ button.big{font-size:18px;min-height:50px;padding:0 18px}
    <button id="self" class="big go" title="Du spelar själv, appen lyssnar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18v14H3zM6 5v8h2V5M11 5v8h2V5M16 5v8h2V5"/></svg><span>Spela själv</span></button>
   </div>
   <div class="sp"></div>
-  <label class="tempo">Tempo <input type="range" id="tempo" min="40" max="160" step="5" value="80"><span id="tv">80</span></label>
+  <div class="tempo"><button id="tReset" class="tlab" title="Tryck för att återställa till låtens tempo (100 %)">Tempo</button><input type="range" id="tempo" min="40" max="160" step="5" value="100" aria-label="Tempo i procent av låtens tempo"><span id="tv">100 %</span></div>
   <button id="listen" title="Lyssna på riktiga keyboardet med mikrofonen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Mikrofon</span></button>
   <button id="names" title="Byt mellan svenska (H) och engelska (B) tonnamn">C D E … H</button>
   <button id="snd" title="Ljud på skärmtangenter">Ljud på</button>
@@ -375,8 +377,8 @@ function tone(m,dur=.5,vol=.28){const a=audio();if(!a)return;const t=a.currentTi
 }
 
 /* ===== Tillstånd ===== */
-let mode="idle",song=null,N=[],cur=0,miss=0,tries=0,lo=60,hi=84,keyEls={},demoT=null,tempo=80;
-const best=LS.get("best",{});
+let mode="idle",song=null,N=[],cur=0,miss=0,tries=0,lo=60,hi=84,keyEls={},demoT=null,tempo=100,pct=100,errs=new Set();
+const best=LS.get("best5",{}); /* nytt betyg 0–5, gamla 0–3 sparas inte vidare */
 
 /* ===== Låtknappar ===== */
 const CATMAP={lstheme:"film",tetris:"film",blinka:"barn",ode:"klassiskt",jingle:"jul",noak:"barn",countdown:"pop",pirate:"film",hedwig:"film",megalovania:"film",starwars:"film",imperial:"film",got:"film",furelise:"klassiskt",seven:"pop",smoke:"pop",nokia:"klassiskt",birthday:"barn",wewish:"jul",stillanatt:"jul",mary:"barn",jaws:"film"};
@@ -389,7 +391,7 @@ function cats(){$("cats").innerHTML=CATS.map(([k,l])=>`<button class="cat${k===c
 $("cats").addEventListener("click",e=>{const b=e.target.closest(".cat");if(!b)return;cat=b.dataset.c;LS.set("cat",cat);cats();chips();$("chips").scrollLeft=0});
 function slump(){audio();const list=SONGS.filter(s=>inCat(s)&&(!song||s.id!==song.id));const s=list[Math.floor(Math.random()*list.length)];if(!s)return;toast("Slumpen valde: "+s.title);load(s);setTimeout(()=>{const c=document.querySelector('.chip.sel');c&&c.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})},50)}
 function chips(){
- $("chips").innerHTML=SONGS.filter(inCat).map(s=>`<button class="chip${song&&song.id===s.id?" sel":""}" data-id="${s.id}">${favs.has(s.id)?'<i class="fs">★</i>':""}${esc(s.title)}${best[s.id]?`<small>${"★".repeat(best[s.id])}</small>`:""}</button>`).join("")+
+ $("chips").innerHTML=SONGS.filter(inCat).map(s=>`<button class="chip${song&&song.id===s.id?" sel":""}" data-id="${s.id}">${favs.has(s.id)?'<i class="fs">★</i>':""}${esc(s.title)}${best[s.id]!=null?`<small>★${best[s.id]}</small>`:""}</button>`).join("")+
   `<button class="chip" data-id="_own">+ Egna toner</button>`;
 }
 $("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;audio();if(b.dataset.id==="_own")return ownDialog("");load(SONGS.find(s=>s.id===b.dataset.id))});
@@ -458,7 +460,7 @@ function flash(m,cls){const k=keyEls[m];if(!k)return;k.classList.remove(cls);voi
 function load(s,isOwn){
  stopDemo();mode="idle";song=s;const p=parse(s.notes,s.thumb);N=p.notes;
  if(!N.length){toast("Hittade inga toner att spela");song=null;return}
- cur=0;miss=0;tries=0;tempo=s.tempo||80;$("tempo").value=tempo;$("tv").textContent=tempo;
+ cur=0;miss=0;tries=0;errs=new Set();tempo=s.tempo||90;setPct(100);
  for(const el of blocks.values())el.remove();blocks.clear();
  range();buildKb();
  $("title").innerHTML=esc(s.title)+(s.ai?`<span class="tag">AI-förslag, kan ha fel toner</span>`:"")+(isOwn?`<span class="tag">Egna toner</span>`:"");
@@ -479,24 +481,30 @@ function input(m,via){
   if(cur>=N.length)return setTimeout(done,350);
   setTimeout(mark,via==="mic"?120:180);
  }else{
-  if(via!=="mic")miss++;tries++;flash(m,"bad");
+  errs.add(cur);miss=errs.size;tries++;flash(m,"bad");
   $("say").className="say";$("say").innerHTML=`Det var <b>${esc(nm(m))}</b>, leta efter <b>${esc(nm(want))}</b>`;
   if(tries>=2){tone(want,.6,.22);mark()}
  }
 }
 function phraseStart(i){i=Math.min(i,N.length-1);while(i>0&&!N[i].start)i--;return Math.max(0,i)}
 function done(){
- const st=miss===0?3:miss<=4?2:1;if(!song.ai&&song.id&&(best[song.id]||0)<st){best[song.id]=st;LS.set("best",best)}
+ const ok=N.length-errs.size,p=ok/N.length,st=p>=.95?5:p>=.85?4:p>=.7?3:p>=.5?2:p>=.25?1:0;
+ if(!song.ai&&song.id&&(best[song.id]==null||best[song.id]<st)){best[song.id]=st;LS.set("best5",best)}
  chips();laneDraw();mark();mode="done";
  [0,4,7,12].forEach((d,i)=>setTimeout(()=>tone(72+d,.3,.18),i*110));
- card(`<h2>${["","Klart!","Jättebra!","Perfekt!"][st]}</h2><div class="stars">${"★".repeat(st)}<i>${"★".repeat(3-st)}</i></div>
-  <p>${miss===0?"Inga fel alls.":miss+" fel tangent"+(miss>1?"er":"")+". "+(st<3?"Spela igen för fler stjärnor!":"")}</p>
+ const head=["Bra kämpat!","Bra start!","Det går framåt!","Bra!","Jättebra!","Perfekt!"][st];
+ card(`<h2>${head}</h2><div class="stars">${"★".repeat(st)}<i>${"★".repeat(5-st)}</i></div>
+  <p>${ok} av ${N.length} toner rätt på första försöket${errs.size?`, ${errs.size} med fel`:""}. Tempo ${pct} %.${st<5?" Spela igen för fler stjärnor!":""}</p>
   <div class="row"><button class="go" data-a="again">Spela igen</button><button data-a="listen1">Lyssna igen</button><button data-a="close">Välj ny låt</button></div>`);
 }
 $("back").onclick=()=>{if(!song)return;stopDemo();mode="play";setMode("play");cur=Math.max(0,cur-1);tries=0;mark()};
 $("again").onclick=()=>{if(!song)return;stopDemo();setMode("play");cur=phraseStart(cur>=N.length?N.length-1:cur);tries=0;mark()};
 
-$("tempo").oninput=e=>{tempo=+e.target.value;$("tv").textContent=tempo};
+/* tempo i procent: 100 % = låtens eget tempo */
+function setPct(v){pct=Math.max(40,Math.min(160,v));$("tempo").value=pct;$("tv").textContent=pct+" %"}
+const bpm=()=>tempo*pct/100;
+$("tempo").oninput=e=>setPct(+e.target.value);
+$("tReset").onclick=()=>{setPct(100);toast("Tempo återställt till låtens tempo")};
 
 /* Lägen: idle (välj), listen (appen spelar hela låten), play (du spelar, appen väntar) */
 function setMode(m){mode=m;
@@ -511,13 +519,13 @@ function listen(){
  if(!song)return;audio();if(demoT)clearTimeout(demoT);close();setMode("listen");let i=0;cur=0;
  const step=()=>{
   if(i>=N.length){demoT=null;cur=0;setMode("idle");$("stT").textContent="Din tur!";return}
-  cur=i;mark();$("say").innerHTML="Lyssna …";const n=N[i],sec=60/tempo*n.d;tone(n.m,Math.min(sec,1.2));flash(n.m,"good");i++;
+  cur=i;mark();$("say").innerHTML="Lyssna …";const n=N[i],sec=60/bpm()*n.d;tone(n.m,Math.min(sec,1.2));flash(n.m,"good");i++;
   demoT=setTimeout(step,sec*1000);
  };demoT=setTimeout(step,250);
 }
 function playSelf(){
  if(!song)return;audio();if(demoT){clearTimeout(demoT);demoT=null}close();
- cur=0;miss=0;tries=0;setMode("play");mark();
+ cur=0;miss=0;tries=0;errs=new Set();setMode("play");mark();
  if(!micT)micOn(true);
 }
 $("demo").onclick=()=>{if(mode==="listen")stopDemo();else listen()};
@@ -568,7 +576,7 @@ $("over").addEventListener("click",e=>{const b=e.target.closest("button");if(e.t
  if(a==="close")close();
  if(a==="listen1"){close();listen()}
  if(a==="again"){close();playSelf()}
- if(a==="faster"){close();tempo=Math.min(160,tempo+10);$("tempo").value=tempo;$("tv").textContent=tempo;listen()}
+ if(a==="faster"){close();setPct(pct+10);listen()}
  if(a==="own")ownDialog($("q").value&&looksLikeNotes($("q").value)?$("q").value:"");
  if(a==="ownGo"){const t=$("ownT").value;if(!t.trim())return;close();load({id:"",title:"Mina toner",notes:t},true)}
  if(a==="ai")askAI(b.dataset.q);
