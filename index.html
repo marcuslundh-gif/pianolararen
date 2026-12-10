@@ -397,7 +397,19 @@ function parse(str,thumbs){
 /* ===== Ljud ===== */
 let ac=null,master=null,sound=LS.get("snd",true),micMuteUntil=0;
 function audio(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.gain.value=.7;master.connect(ac.destination)}try{if(navigator.audioSession&&!mic)navigator.audioSession.type="playback"}catch(e){}
- if(ac.state==="suspended")ac.resume().catch(()=>{});return ac}
+ if(ac.state!=="running")ac.resume().catch(()=>{});return ac}
+/* iPad/Safari: ljudet kan fastna i läget "suspended" eller "interrupted" (t.ex. efter helskärm, hemskärmsappen, låst skärm
+   eller ett samtal). Väck det vid varje tryck och när sidan syns igen, och spela en tyst buffert för att låsa upp ljudet. */
+let acUnlocked=null;
+function audioWake(){
+ if(ac&&ac.state==="closed"){ac=null;master=null}
+ const a=audio();if(!a)return;
+ if(acUnlocked!==a){try{const b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0);acUnlocked=a}catch(e){}}
+}
+["pointerdown","touchend","keydown","click"].forEach(t=>addEventListener(t,audioWake,{capture:true,passive:true}));
+const wakeIfVisible=()=>{if(ac&&document.visibilityState==="visible"&&ac.state!=="running")ac.resume().catch(()=>{})};
+document.addEventListener("visibilitychange",wakeIfVisible);addEventListener("pageshow",wakeIfVisible);addEventListener("focus",wakeIfVisible);
+document.addEventListener("fullscreenchange",wakeIfVisible);document.addEventListener("webkitfullscreenchange",wakeIfVisible);
 function tone(m,dur=.5,vol=.28){const a=audio();if(!a)return;const t=a.currentTime,f=440*2**((m-69)/12);
  const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(vol*.4,t+.18);g.gain.exponentialRampToValueAtTime(.0008,t+dur+.7);g.connect(master);
  [[1,"triangle",1],[2,"sine",.3],[3,"sine",.1],[4,"sine",.05]].forEach(([h,ty,amp])=>{const o=a.createOscillator(),og=a.createGain();o.type=ty;o.frequency.value=f*h;og.gain.value=amp;o.connect(og);og.connect(g);o.start(t);o.stop(t+dur+.8)});
