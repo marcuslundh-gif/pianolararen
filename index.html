@@ -619,7 +619,7 @@ $("find").addEventListener("submit",e=>{e.preventDefault();audio();const q=$("q"
  const s=find(q);if(s){if(!inCat(s)){cat=s.cat;LS.set("cat",cat);cats();chips()}return load(s)}notFound(q)});
 
 let sampler=null,dict=null;
-/* ===== Webbsök (via egen Cloudflare-server mot noobnotes.net) ===== */
+/* ===== Webbsök (via egen Cloudflare-server mot noobnotes.net, pianoletternotes och tuneonmusic) ===== */
 const WEB_URL=LS.get("weburl","")||"https://peacefulpiano-sok.peacefulpiano.workers.dev";
 let webHits=[];
 function nnText(html){const t=document.createElement("textarea");t.innerHTML=String(html||"").replace(/<br\s*\/?>/gi,"\n").replace(/<\/p>/gi,"\n").replace(/<!--[\s\S]*?-->/g,"").replace(/<[^>]+>/g,"");return t.value.replace(/\u00a0/g," ").replace(/[\u2010-\u2015]/g,"-")}
@@ -631,16 +631,16 @@ function nnParse(html){const ph=[];let count=0;
   if(ns.length<2)continue;ns[ns.length-1][1]=2;count+=ns.length;ph.push(ns.map(([n,d])=>d===1?n:n+":"+d).join(" "));if(count>400)break}
  return {notes:ph.join(" | "),count}}
 async function webSearch(q){
- card(`<h2>Söker på nätet …</h2><p>Letar efter “${esc(q)}” bland pianotoner på noobnotes.net.</p>`);
+ card(`<h2>Söker på nätet …</h2><p>Letar efter “${esc(q)}” bland pianotoner på flera sajter.</p>`);
  try{const r=await fetch(WEB_URL.replace(/\/$/,"")+"/?q="+encodeURIComponent(q));const j=await r.json();if(!j.ok)throw 0;
-  webHits=(j.posts||[]).map(p=>{const t=nnText(p.title).trim(),[title,from]=t.split(/\s+-\s+/);const nn=nnParse(p.html);return{title:(title||t).slice(0,60),from:(from||"").slice(0,60),link:p.link,notes:nn.notes,count:nn.count}}).filter(h=>h.count>=8);
-  if(!webHits.length)return card(`<h2>Hittade inga toner</h2><p>Det fanns inga pianotoner till “${esc(q)}” på noobnotes.net. Testa låtens engelska namn, eller be Claude i projektet att leta på fler sajter.</p><div class="row">${sampler?`<button class="go" data-a="ai" data-q="${esc(q)}">Be Claude föreslå toner</button>`:""}<button data-a="own">Skriv egna toner</button><button data-a="close">Stäng</button></div>`);
-  card(`<h2>Hittade på nätet</h2><p>Välj en låt. Tonerna kommer från noobnotes.net och rytmen är förenklad.</p><div class="row" style="flex-direction:column;align-items:stretch">${webHits.slice(0,6).map((h,i)=>`<button ${i?"":'class="go" '}data-a="web" data-i="${i}">${esc(h.title)}${h.from?` <small style="opacity:.7">· ${esc(h.from)}</small>`:""}</button>`).join("")}<button data-a="close">Stäng</button></div>`);
+  webHits=(j.posts||[]).map(p=>{const t=nnText(p.title).trim(),[title,from]=p.from!=null?[t,nnText(p.from).trim()]:t.split(/\s+-\s+/);const nn=p.notes!=null?{notes:p.notes,count:p.count}:nnParse(p.html);return{title:(title||t).slice(0,60),from:(from||"").slice(0,60),site:p.src||"noobnotes.net",link:p.link,notes:nn.notes,count:nn.count}}).filter(h=>h.count>=8);
+  if(!webHits.length)return card(`<h2>Hittade inga toner</h2><p>Det fanns inga pianotoner till “${esc(q)}” på noobnotes.net, pianoletternotes eller tuneonmusic. Testa låtens engelska namn, eller be Claude i projektet att leta på fler sajter.</p><div class="row">${sampler?`<button class="go" data-a="ai" data-q="${esc(q)}">Be Claude föreslå toner</button>`:""}<button data-a="own">Skriv egna toner</button><button data-a="close">Stäng</button></div>`);
+  card(`<h2>Hittade på nätet</h2><p>Välj en låt. Tonerna kommer från olika pianosajter och rytmen är förenklad.</p><div class="row" style="flex-direction:column;align-items:stretch">${webHits.slice(0,8).map((h,i)=>`<button ${i?"":'class="go" '}data-a="web" data-i="${i}">${esc(h.title)}${h.from?` <small style="opacity:.7">· ${esc(h.from)}</small>`:""} <small style="opacity:.5">· ${esc(h.site)}</small></button>`).join("")}<button data-a="close">Stäng</button></div>`);
  }catch(e){card(`<h2>Sökningen fungerade inte</h2><p>Det gick inte att nå söktjänsten just nu. Kontrollera att iPaden har internet och försök igen.</p><div class="row"><button class="go" data-a="websearch" data-q="${esc(q)}">Försök igen</button><button data-a="close">Stäng</button></div>`)}
 }
-function webPick(i){const h=webHits[i];if(!h)return;const id="w_"+norm(h.title).replace(/[^a-z0-9]/g,"").slice(0,30);
+function webPick(i){const h=webHits[i];if(!h)return;const id="w_"+norm(h.title+" "+h.from+" "+h.site).replace(/[^a-z0-9]/g,"").slice(0,40);
  let s=SONGS.find(x=>x.id===id);
- if(!s){s={id,title:h.title,from:h.from,cat:"webb",keys:[h.title],tempo:100,notes:h.notes,src:"Toner från noobnotes.net, hämtade automatiskt. Rytmen är förenklad."};SONGS.push(s);
+ if(!s){s={id,title:h.title,from:h.from,cat:"webb",keys:[h.title],tempo:100,notes:h.notes,src:"Toner från "+h.site+", hämtade automatiskt. Rytmen är förenklad."};SONGS.push(s);
   const w=LS.get("web",[]).filter(x=>x.id!==id);w.push(s);LS.set("web",w.slice(-60))}
  close();cat="webb";LS.set("cat",cat);cats();load(s)}
 function notFound(q){
