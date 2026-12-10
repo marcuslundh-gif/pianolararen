@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Pianoläraren</title>
+<meta name="claude:search" content="En pianolärare för surfplatta i liggande läge med stort tangentbord och fallande toner som visar vilken tangent och vilket finger som ska spelas härnäst. Man söker eller pratar in en låt, och appen väntar steg för steg tills rätt ton spelas på skärmen, via mikrofon eller MIDI. Påminner om Synthesia och Simply Piano men enklare, med låtar som L's Theme från Death Note, Tetris och Blinka lilla.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lekfull men lugn, som en scen där en lärare sitter bredvid.
+   IDEA: en pianoscen i kvällsljus där tonerna faller som lysande klossar ner på rätt tangent.
+   PICTURE: tangentbordet och "notregnet" ovanför fyller skärmen; inget annat ritas bredvid.
+   COLOUR and TYPE: aubergine-natt, korall för nästa tangent, turkos för rätt, Baloo 2 + Nunito.
+   LAYOUT: liggande iPad: sökrad överst, scen i mitten, tangentbord längst ner, kontroller emellan. */
+:root{color-scheme:dark;--bg:#1a1326;--bg2:#241a35;--panel:#2e2244;--ink:#f7f1ff;--dim:#b8a9d4;--next:#ff7a59;--ok:#2ed3c0;--bad:#ff3d6e;--line:#3d2f58}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#33224d 0%,var(--bg) 60%);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none}
+.app{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:8px;padding:10px 14px 12px}
+h1{font:800 26px/1 "Baloo 2",sans-serif;margin:0;letter-spacing:.2px;white-space:nowrap}
+h1 span{color:var(--next)}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+form.find{flex:1 1 420px;display:flex;gap:8px;background:var(--panel);border-radius:16px;padding:6px;border:1px solid var(--line)}
+form.find input{flex:1;font:700 18px Nunito,sans-serif;background:transparent;border:0;color:var(--ink);padding:8px 10px;outline:none;user-select:text;-webkit-user-select:text}
+form.find input::placeholder{color:var(--dim);font-weight:500}
+button{font:800 16px Nunito,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--next);outline-offset:2px}
+button.go{background:var(--next);border-color:var(--next);color:#2a1020}
+button.on{background:var(--ok);border-color:var(--ok);color:#06302b}
+button:disabled{opacity:.4}
+button svg{width:22px;height:22px}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;border-radius:999px;font-size:15px;padding:0 14px;background:var(--bg2)}
+.chip.sel{background:#fff;color:var(--bg);border-color:#fff}
+.chip small{font-weight:700;color:var(--ok);margin-left:2px}
+.chip.sel small{color:#0b8f80}
+.stage{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);border-radius:18px;overflow:hidden;background:linear-gradient(#20172f,#140e1e);border:1px solid var(--line)}
+.info{display:flex;align-items:center;gap:14px;padding:10px 16px;flex-wrap:wrap;background:rgba(255,255,255,.03);border-bottom:1px solid var(--line)}
+.title{font:800 22px/1.1 "Baloo 2",sans-serif}
+.sub{color:var(--dim);font-size:14px}
+.say{margin-left:auto;font:800 20px/1.2 Nunito,sans-serif;text-align:right}
+.say b{color:var(--next)}
+.say.ok b{color:var(--ok)}
+.bar{position:absolute;left:0;bottom:0;height:4px;background:var(--ok);transition:width .3s}
+.hear{font-size:13px;color:var(--dim);white-space:nowrap}
+.mpanel{display:flex;align-items:center;gap:10px}
+.meter{position:relative;width:120px;height:12px;border-radius:6px;background:#120c1b;overflow:hidden;border:1px solid var(--line)}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--ok);width:0}
+.meter s{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--next)}
+.heard{font:800 15px Nunito,sans-serif;color:var(--ink);min-width:92px}
+.sens{display:flex;align-items:center;gap:6px;font-weight:700}.sens input{width:90px;accent-color:var(--next)}
+.lane{position:relative;overflow:hidden}
+.lane .guide{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.05)}
+.lane .hit{position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,transparent,var(--next),transparent);opacity:.6}
+.nb{position:absolute;bottom:6px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0;font:800 18px/1  "Baloo 2",sans-serif;color:#2a1020;
+ background:linear-gradient(#ffb199,var(--next));box-shadow:0 0 0 2px rgba(255,255,255,.25) inset,0 6px 18px rgba(255,122,89,.35);transition:transform .35s cubic-bezier(.3,1.3,.5,1),opacity .3s}
+.nb.later{background:linear-gradient(#8a76b4,#5d4a86);color:#f3ecff;box-shadow:0 0 0 1px rgba(255,255,255,.15) inset}
+.nb.blk{filter:saturate(.8) brightness(.85)}
+.nb .f{width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.9);color:#2a1020;font:800 15px/24px Nunito,sans-serif;text-align:center;margin-top:2px}
+.nb.gone{opacity:0}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--dim)}
+.empty b{display:block;font:800 30px/1.1 "Baloo 2",sans-serif;color:var(--ink);margin-bottom:6px}
+.ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ctrl .grp{display:flex;gap:8px;align-items:center}
+.ctrl .sp{flex:1}
+.tempo{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 12px;min-height:44px;font-weight:800}
+.tempo input{width:130px;accent-color:var(--next)}
+.kbw{position:relative;height:clamp(150px,30vh,260px)}
+.kb{position:absolute;inset:0;touch-action:none}
+.k{position:absolute;top:0;border-radius:0 0 10px 10px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:10px;font:800 18px "Baloo 2",sans-serif;transition:background .12s}
+.k.w{height:100%;background:linear-gradient(#fff 70%,#e9e3f2);color:#4a3a66;border:1px solid #c9bedb;box-shadow:0 4px 0 #b7a9cc}
+.k.b{height:62%;z-index:2;background:linear-gradient(#3a3046,#121018);color:#d9cfee;font-size:13px;border:1px solid #000;box-shadow:0 3px 0 #000}
+.k .fn{display:none;width:30px;height:30px;border-radius:50%;background:var(--next);color:#2a1020;font:800 18px/30px Nunito,sans-serif;text-align:center;margin-bottom:6px}
+.k.nx .fn{display:block}
+.k.w.nx{background:linear-gradient(#fff 10%,#ffc4b2);box-shadow:0 4px 0 var(--next),0 0 24px rgba(255,122,89,.7)}
+.k.b.nx{background:linear-gradient(#ff9a7f,#c94a2e);color:#fff}
+.k.dn.w{background:#e2d8f2;box-shadow:0 1px 0 #b7a9cc;transform:translateY(3px)}
+.k.dn.b{background:#5b4c70}
+.k.good.w{background:linear-gradient(#fff,#9ff0e6)}
+.k.good.b{background:#1c8f83}
+.k.bad{animation:shake .3s}
+.k.bad.w{background:linear-gradient(#fff,#ffb3c6)}
+.k.hint .fn{animation:pulse .6s infinite alternate}
+@keyframes shake{25%{translate:-4px}75%{translate:4px}}
+@keyframes pulse{to{transform:scale(1.25)}}
+.k .c{font-size:11px;color:#9a8bb5;margin-top:2px}
+.over{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:rgba(14,9,22,.82);backdrop-filter:blur(4px);padding:20px}
+.over.show{display:grid}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:24px;max-width:560px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.card h2{font:800 34px/1.1 "Baloo 2",sans-serif;margin:0 0 6px}
+.card p{margin:6px 0 14px;color:var(--dim)}
+.card .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.card textarea{width:100%;min-height:90px;font:700 18px Nunito,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px;user-select:text;-webkit-user-select:text}
+.stars{font:800 54px/1 "Baloo 2",sans-serif;color:var(--next);letter-spacing:6px}
+.stars i{font-style:normal;color:#4a3c63}
+.tag{display:inline-block;font-size:12px;font-weight:800;border-radius:8px;padding:2px 8px;background:#4b2a3e;color:#ffc0d0;margin-left:6px;vertical-align:middle}
+.toast{position:fixed;left:50%;top:14px;translate:-50% 0;z-index:30;background:#fff;color:var(--bg);font-weight:800;border-radius:14px;padding:10px 16px;box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+.rot{display:none}
+@media (orientation:portrait) and (max-width:900px){.rot{display:block;text-align:center;background:var(--next);color:#2a1020;font-weight:800;border-radius:12px;padding:6px}}
+@media (max-width:700px){h1{font-size:22px}.tempo input{width:90px}.say{font-size:16px}.hide-s{display:none}}
+@media (prefers-reduced-motion:reduce){.nb,.bar{transition:none}.k.bad,.k.hint .fn{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="top">
+  <h1>Piano<span>läraren</span></h1>
+  <form class="find" id="find" autocomplete="off">
+   <input id="q" type="text" enterkeyhint="go" placeholder="Skriv eller säg en låt … t.ex. Death Note" aria-label="Låtnamn">
+   <button type="button" id="micQ" title="Säg låtens namn" aria-label="Säg låtens namn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+   <button class="go" type="submit">Spela</button>
+  </form>
+ </div>
+ <div class="chips" id="chips"></div>
+ <div class="stage">
+  <div class="info">
+   <div><div class="title" id="title">Välj en låt</div><div class="sub" id="sub">Tryck på en låt ovanför</div></div>
+   <div class="hear" id="hear"></div>
+   <div class="say" id="say"></div>
+   <div class="bar" id="bar" style="width:0"></div>
+  </div>
+  <div class="lane" id="lane"><div class="hit"></div></div>
+  <div class="rot">Vrid iPaden till liggande läge för stora tangenter</div>
+ </div>
+ <div class="ctrl">
+  <div class="grp">
+   <button id="back" title="En ton bakåt" aria-label="En ton bakåt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 6h2v12H7zM20 6v12l-9-6z"/></svg><span class="hide-s">Bakåt</span></button>
+   <button id="again" title="Ta om frasen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg><span class="hide-s">Ta om</span></button>
+   <button id="demo" title="Lyssna på frasen"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4zM16 8a5 5 0 0 1 0 8M18.5 5.5a8.5 8.5 0 0 1 0 13" stroke="currentColor" stroke-width="2" fill="none"/></svg>Lyssna</button>
+   <button id="restart" title="Börja om från början">Börja om</button>
+  </div>
+  <div class="sp"></div>
+  <label class="tempo">Tempo <input type="range" id="tempo" min="40" max="160" step="5" value="80"><span id="tv">80</span></label>
+  <button id="listen" title="Lyssna på riktiga keyboardet med mikrofonen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Hör keyboardet</span></button>
+  <button id="names" title="Byt mellan svenska (H) och engelska (B) tonnamn">C D E … H</button>
+  <button id="snd" title="Ljud på skärmtangenter">Ljud på</button>
+ </div>
+ <div class="kbw"><div class="kb" id="kb"></div></div>
+</div>
+
+<div class="over" id="over"><div class="card" id="card"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ===== Låtar. Format: Ton+oktav[:taktslag][/finger]. "|" = ny fras. thumb = var tummen står i varje fras. ===== */
+const SONGS=[
+ {id:"lstheme",title:"L's Theme",from:"Death Note",keys:["death note","deathnote","l","ls theme","l's theme","l theme","death"],tempo:90,
+  notes:"G4 E4 A4 E4 F#4 G4 E4:2 | B4 A4 G4 F#4 E4 D4:2 | G4 E4 A4 E4 F#4 G4 E4:2 | B4 A4 G4 F#4 E4 D4 E4:3",
+  thumb:["E4","E4","E4","E4"],src:"Melodin kontrollerad mot två notsajter (samma toner). Rytmen är förenklad."},
+ {id:"tetris",title:"Tetris-låten",from:"Korobeiniki, rysk folkvisa",keys:["tetris","korobeiniki"],tempo:100,
+  notes:"E5 B4:0.5 C5:0.5 D5 C5:0.5 B4:0.5 | A4 A4:0.5 C5:0.5 E5 D5:0.5 C5:0.5 | B4:1.5 C5:0.5 D5 E5 | C5 A4 A4:2 | D5:1.5 F5:0.5 A5 G5:0.5 F5:0.5 | E5:1.5 C5:0.5 E5 D5:0.5 C5:0.5 | B4 B4:0.5 C5:0.5 D5 E5 | C5 A4 A4:2",
+  thumb:["A4","A4","A4","A4","D5","C5","B4","A4"]},
+ {id:"blinka",title:"Blinka lilla stjärna",from:"Barnvisa",keys:["blinka","blinka lilla","twinkle","stjärna"],tempo:90,
+  notes:"C4/1 C4/1 G4/4 G4/4 A4/5 A4/5 G4:2/4 | F4 F4 E4 E4 D4 D4 C4:2 | G4 G4 F4 F4 E4 E4 D4:2 | G4 G4 F4 F4 E4 E4 D4:2 | C4/1 C4/1 G4/4 G4/4 A4/5 A4/5 G4:2/4 | F4 F4 E4 E4 D4 D4 C4:2",
+  thumb:["C4","C4","C4","C4","C4","C4"]},
+ {id:"ode",title:"Ode till glädjen",from:"Beethoven",keys:["ode","ode till glädjen","ode to joy","beethoven","glädjen"],tempo:90,
+  notes:"E4 E4 F4 G4 G4 F4 E4 D4 | C4 C4 D4 E4 E4:1.5 D4:0.5 D4:2 | E4 E4 F4 G4 G4 F4 E4 D4 | C4 C4 D4 E4 D4:1.5 C4:0.5 C4:2",
+  thumb:["C4","C4","C4","C4"]},
+ {id:"jingle",title:"Jingle Bells",from:"Refrängen",keys:["jingle","jingle bells","bjällerklang","jul"],tempo:110,
+  notes:"E4 E4 E4:2 | E4 E4 E4:2 | E4 G4 C4:1.5 D4:0.5 E4:4 | F4 F4 F4:1.5 F4:0.5 F4 E4 E4 E4:0.5 E4:0.5 | E4 D4 D4 E4 D4:2 G4:2 | E4 E4 E4:2 | E4 E4 E4:2 | E4 G4 C4:1.5 D4:0.5 E4:4 | F4 F4 F4:1.5 F4:0.5 F4 E4 E4 E4:0.5 E4:0.5 | G4 G4 F4 D4 C4:4",
+  thumb:["C4","C4","C4","C4","C4","C4","C4","C4","C4","C4"]},
+ {id:"noak",title:"Gubben Noak",from:"Bellman",keys:["gubben noak","noak","bellman"],tempo:100,
+  notes:"C4 C4 C4 E4 | D4 D4 D4 F4 | E4 E4 D4 D4 | C4:3",
+  thumb:["C4","C4","C4","C4"]}
+];
+
+/* ===== Hjälpare ===== */
+const $=id=>document.getElementById(id);
+const LS={get(k,d){try{const v=localStorage.getItem("pl_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("pl_"+k,JSON.stringify(v))}catch(e){}}};
+const PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11,H:11};
+const WI={C:0,D:1,E:2,F:3,G:4,A:5,B:6,H:6};
+const NAMES_SV=["C","C#","D","D#","E","F","F#","G","G#","A","B","H"];
+const NAMES_EN=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+let sv=LS.get("sv",true);
+const nm=m=>(sv?NAMES_SV:NAMES_EN)[((m%12)+12)%12];
+const isBlack=m=>[1,3,6,8,10].includes(((m%12)+12)%12);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function tok(t,defOct){
+ const r=/^([A-Ha-h])(#|b|is|iss)?(-?\d)?(?::([\d.]+))?(?:\/([1-5]))?$/.exec(t.trim());
+ if(!r)return null;
+ const L=r[1].toUpperCase();let m=PC[L]+(r[2]&&r[2]!=="b"?1:0)-(r[2]==="b"?1:0);
+ const o=r[3]!=null?+r[3]:defOct;m+=12*(o+1);
+ return {m,wi:WI[L]+7*o,d:r[4]?Math.max(.25,+r[4]):1,f:r[5]?+r[5]:0};
+}
+function wiOf(n){const t=tok(n,4);return t?t.wi:28}
+function parse(str,thumbs){
+ const out=[];let ph=0,bad=[];
+ str.split("|").forEach((part,pi)=>{
+  const th=wiOf((thumbs&&thumbs[pi])||"");
+  const ts=part.trim().split(/[\s,]+/).filter(Boolean);
+  ts.forEach((t,i)=>{const n=tok(t,4);if(!n){bad.push(t);return}
+   let f=n.f;if(!f){f=n.wi-th+1;if(!thumbs||!thumbs[pi])f=0;else f=Math.min(5,Math.max(1,f))}
+   out.push({m:n.m,d:n.d,f,ph:pi,start:i===0})});
+ });
+ return {notes:out,bad};
+}
+
+/* ===== Ljud ===== */
+let ac=null,master=null,sound=LS.get("snd",true),micMuteUntil=0;
+function audio(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.gain.value=.7;master.connect(ac.destination)}if(ac.state==="suspended")ac.resume().catch(()=>{});return ac}
+function tone(m,dur=.5,vol=.28){const a=audio();if(!a)return;const t=a.currentTime,f=440*2**((m-69)/12);
+ const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(vol*.4,t+.18);g.gain.exponentialRampToValueAtTime(.0008,t+dur+.7);g.connect(master);
+ [[1,"triangle",1],[2,"sine",.3],[3,"sine",.1],[4,"sine",.05]].forEach(([h,ty,amp])=>{const o=a.createOscillator(),og=a.createGain();o.type=ty;o.frequency.value=f*h;og.gain.value=amp;o.connect(og);og.connect(g);o.start(t);o.stop(t+dur+.8)});
+ micMuteUntil=performance.now()+(dur+.6)*1000;
+}
+
+/* ===== Tillstånd ===== */
+let song=null,N=[],cur=0,miss=0,tries=0,lo=60,hi=84,keyEls={},demoT=null,tempo=80;
+const best=LS.get("best",{});
+
+/* ===== Låtknappar ===== */
+function chips(){
+ $("chips").innerHTML=SONGS.map(s=>`<button class="chip${song&&song.id===s.id?" sel":""}" data-id="${s.id}">${esc(s.title)}${best[s.id]?`<small>${"★".repeat(best[s.id])}</small>`:""}</button>`).join("")+
+  `<button class="chip" data-id="_own">+ Egna toner</button>`;
+}
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;audio();if(b.dataset.id==="_own")return ownDialog("");load(SONGS.find(s=>s.id===b.dataset.id))});
+
+/* ===== Tangentbord ===== */
+function range(){
+ const ms=N.map(n=>n.m);let a=Math.min(...ms),b=Math.max(...ms);
+ lo=a-((a%12)+12)%12;
+ hi=Math.max(lo+24,b);while(isBlack(hi))hi++;
+}
+let W=15;
+function whites(){let c=0;for(let m=lo;m<=hi;m++)if(!isBlack(m))c++;return c}
+function keyX(m){let w=0;for(let k=lo;k<m;k++)if(!isBlack(k))w++;return isBlack(m)?w/W:(w+.5)/W}
+function buildKb(){
+ W=whites();keyEls={};const kb=$("kb");let h="";
+ for(let m=lo;m<=hi;m++){const b=isBlack(m),x=keyX(m),w=b?.62/W:1/W;
+  h+=`<div class="k ${b?"b":"w"}" data-m="${m}" style="left:${((x-(b?w/2:w/2))*100).toFixed(3)}%;width:${(w*100).toFixed(3)}%"><span class="fn"></span><span class="nm">${b?"":nm(m)}</span>${!b&&m%12===0?`<span class="c">${m===60?"mitt-C":""}</span>`:""}</div>`}
+ kb.innerHTML=h;kb.querySelectorAll(".k").forEach(k=>keyEls[k.dataset.m]=k);
+ const lane=$("lane");lane.querySelectorAll(".guide").forEach(g=>g.remove());
+ for(let i=1;i<W;i++){const g=document.createElement("div");g.className="guide";g.style.left=(i/W*100)+"%";lane.prepend(g)}
+}
+const down=new Map();
+$("kb").addEventListener("pointerdown",e=>{const k=e.target.closest(".k");if(!k)return;e.preventDefault();audio();const m=+k.dataset.m;down.set(e.pointerId,k);k.classList.add("dn");if(sound)tone(m);input(m,"tap")});
+const up=e=>{const k=down.get(e.pointerId);if(k){k.classList.remove("dn");down.delete(e.pointerId)}};
+addEventListener("pointerup",up);addEventListener("pointercancel",up);
+/* Datorns tangentbord: A W S E D F T G Y H U J K … */
+const KMAP="awsedftgyhujkolpö";
+addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"||e.repeat)return;const i=KMAP.indexOf(e.key.toLowerCase());if(i<0)return;audio();const m=(song?lo:60)+i;if(sound)tone(m);const k=keyEls[m];if(k){k.classList.add("dn");setTimeout(()=>k.classList.remove("dn"),150)}input(m,"key")});
+
+/* ===== Notregn ===== */
+const blocks=new Map();
+function laneDraw(){
+ const lane=$("lane"),H=lane.clientHeight,unit=Math.max(52,Math.min(80,H/6));
+ const want=new Set();let y=0;
+ for(let i=cur;i<N.length&&y<H+40;i++){
+  const n=N[i],h=Math.max(62,unit*Math.min(n.d,2.5));want.add(i);
+  let el=blocks.get(i);
+  if(!el){el=document.createElement("div");el.className="nb";el.style.transform=`translateY(${-(y+h+60)}px)`;el.style.opacity="0";lane.appendChild(el);blocks.set(i,el);void el.offsetWidth}
+  const b=isBlack(n.m),w=(b?.55:.8)/W;
+  el.style.left=((keyX(n.m)-w/2)*100)+"%";el.style.width=(w*100)+"%";el.style.height=h+"px";
+  el.className="nb"+(i===cur?"":" later")+(b?" blk":"");
+  el.innerHTML=`${esc(nm(n.m))}${n.f?`<span class="f">${n.f}</span>`:""}`;
+  el.style.transform=`translateY(${-y}px)`;el.style.opacity="1";
+  y+=h+8;
+ }
+ for(const [i,el] of blocks){if(!want.has(i)){blocks.delete(i);el.style.transform="translateY(40px)";el.classList.add("gone");setTimeout(()=>el.remove(),350)}}
+}
+addEventListener("resize",()=>song&&laneDraw());
+
+/* ===== Visa nästa ===== */
+function mark(){
+ Object.values(keyEls).forEach(k=>{k.classList.remove("nx","hint");k.querySelector(".fn").textContent=""});
+ $("bar").style.width=(N.length?cur/N.length*100:0)+"%";
+ if(!song){$("say").innerHTML="";return}
+ if(cur>=N.length){$("say").innerHTML="";return}
+ const n=N[cur],k=keyEls[n.m];
+ if(k){k.classList.add("nx");k.querySelector(".fn").textContent=n.f||"";if(tries>=2)k.classList.add("hint")}
+ $("say").className="say";
+ $("say").innerHTML=`Spela <b>${esc(nm(n.m))}</b>${n.f?` med finger <b>${n.f}</b>`:""}`;
+ $("sub").textContent=`Ton ${cur+1} av ${N.length} · fras ${n.ph+1}`+(song.from?` · ${song.from}`:"");
+ laneDraw();
+}
+function flash(m,cls){const k=keyEls[m];if(!k)return;k.classList.remove(cls);void k.offsetWidth;k.classList.add(cls);setTimeout(()=>k.classList.remove(cls),cls==="bad"?320:260)}
+
+/* ===== Spel-logik ===== */
+function load(s,isOwn){
+ stopDemo();song=s;const p=parse(s.notes,s.thumb);N=p.notes;
+ if(!N.length){toast("Hittade inga toner att spela");song=null;return}
+ cur=0;miss=0;tries=0;tempo=s.tempo||80;$("tempo").value=tempo;$("tv").textContent=tempo;
+ for(const el of blocks.values())el.remove();blocks.clear();
+ range();buildKb();
+ $("title").innerHTML=esc(s.title)+(s.ai?`<span class="tag">AI-förslag, kan ha fel toner</span>`:"")+(isOwn?`<span class="tag">Egna toner</span>`:"");
+ $("lane").querySelector(".empty")?.remove();
+ chips();mark();
+ if(p.bad.length)toast("Hoppade över: "+p.bad.slice(0,5).join(" "));
+ else if(s.src)toast(s.src);
+}
+function input(m,via){
+ if(!song||demoT||cur>=N.length)return;
+ const want=N[cur].m;
+ const ok=via==="tap"||via==="key"?m===want:((m-want)%12===0);
+ if(ok){flash(want,"good");cur++;tries=0;
+  const s=$("say");s.className="say ok";s.innerHTML=["<b>Snyggt!</b>","<b>Rätt!</b>","<b>Bra!</b>","<b>Ja!</b>"][cur%4];
+  if(cur>=N.length)return setTimeout(done,350);
+  setTimeout(mark,via==="mic"?120:180);
+ }else{
+  if(via!=="mic")miss++;tries++;flash(m,"bad");
+  $("say").className="say";$("say").innerHTML=`Det var <b>${esc(nm(m))}</b>, leta efter <b>${esc(nm(want))}</b>`;
+  if(tries>=2){tone(want,.6,.22);mark()}
+ }
+}
+function phraseStart(i){i=Math.min(i,N.length-1);while(i>0&&!N[i].start)i--;return Math.max(0,i)}
+function done(){
+ const st=miss===0?3:miss<=4?2:1;if(!song.ai&&song.id&&(best[song.id]||0)<st){best[song.id]=st;LS.set("best",best)}
+ chips();laneDraw();mark();
+ [0,4,7,12].forEach((d,i)=>setTimeout(()=>tone(72+d,.3,.18),i*110));
+ card(`<h2>${["","Klart!","Jättebra!","Perfekt!"][st]}</h2><div class="stars">${"★".repeat(st)}<i>${"★".repeat(3-st)}</i></div>
+  <p>${miss===0?"Inga fel alls.":miss+" fel tangent"+(miss>1?"er":"")+". "+(st<3?"Spela igen för fler stjärnor!":"")}</p>
+  <div class="row"><button class="go" data-a="again">Spela igen</button><button data-a="faster">Igen lite snabbare</button><button data-a="close">Välj ny låt</button></div>`);
+}
+$("back").onclick=()=>{if(!song)return;stopDemo();cur=Math.max(0,cur-1);tries=0;mark()};
+$("again").onclick=()=>{if(!song)return;stopDemo();cur=phraseStart(cur>=N.length?N.length-1:cur);tries=0;mark()};
+$("restart").onclick=()=>{if(!song)return;stopDemo();cur=0;miss=0;tries=0;mark()};
+$("tempo").oninput=e=>{tempo=+e.target.value;$("tv").textContent=tempo};
+
+/* Lyssna: spelar frasen från nuvarande ton och går tillbaka så att man får försöka själv */
+function stopDemo(){if(demoT){clearTimeout(demoT);demoT=null;$("demo").classList.remove("on");$("demo").lastChild.textContent="Lyssna";}}
+$("demo").onclick=()=>{
+ if(!song)return;if(demoT){const back=$("demo").dataset.from;stopDemo();cur=+back;mark();return}
+ audio();const from=cur>=N.length?0:cur,ph=N[from].ph;let i=from;
+ $("demo").dataset.from=from;$("demo").classList.add("on");$("demo").lastChild.textContent="Stopp";
+ const step=()=>{
+  if(i>=N.length||N[i].ph!==ph){demoT=null;$("demo").classList.remove("on");$("demo").lastChild.textContent="Lyssna";cur=from;tries=0;mark();$("say").innerHTML="Din tur! "+$("say").innerHTML;return}
+  cur=i;mark();const n=N[i],sec=60/tempo*n.d;tone(n.m,Math.min(sec,1.2));flash(n.m,"good");i++;
+  demoT=setTimeout(step,sec*1000);
+ };step();
+};
+
+/* ===== Söka låt ===== */
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9#' ]/g," ").replace(/\s+/g," ").trim();
+function looksLikeNotes(q){const t=q.trim().split(/[\s,]+/);return t.length>=3&&t.filter(x=>tok(x,4)).length/t.length>.8}
+function find(q){
+ const n=norm(q);if(!n)return null;
+ let hit=SONGS.find(s=>s.keys.some(k=>norm(k)===n)||norm(s.title)===n);
+ if(!hit)hit=SONGS.find(s=>s.keys.some(k=>k.length>2&&(n.includes(norm(k))||norm(k).includes(n)))||norm(s.title).includes(n));
+ return hit;
+}
+$("find").addEventListener("submit",e=>{e.preventDefault();audio();const q=$("q").value.trim();if(!q)return;$("q").blur();
+ if(looksLikeNotes(q))return load({id:"",title:"Mina toner",notes:q},true);
+ const s=find(q);if(s)return load(s);notFound(q)});
+
+let sampler=null,dict=null;
+function notFound(q){
+ card(`<h2>Den låten har jag inte än</h2><p>“${esc(q)}” finns inte i min låtlista. Du kan välja en låt i listan, skriva in tonerna själv${sampler?", eller be Claude föreslå tonerna (kan bli fel, lyssna och jämför med originalet)":""}.</p>
+ <div class="row">${sampler?`<button class="go" data-a="ai" data-q="${esc(q)}">Be Claude föreslå toner</button>`:""}<button data-a="own">Skriv egna toner</button><button data-a="close">Stäng</button></div>`);
+}
+function ownDialog(txt){
+ card(`<h2>Skriv egna toner</h2><p>Skriv tonerna med mellanslag. H och B betyder samma vita tangent. Lägg till 5 för en högre oktav (C5) och :2 för en lång ton.</p>
+ <textarea id="ownT" placeholder="E E F G G F E D C C D E E D D">${esc(txt)}</textarea>
+ <div class="row"><button class="go" data-a="ownGo">Spela</button><button data-a="close">Avbryt</button></div>`);
+ setTimeout(()=>$("ownT")&&$("ownT").focus(),50);
+}
+async function askAI(q){
+ card(`<h2>Frågar Claude …</h2><p>Letar efter en enkel högerhandsmelodi till “${esc(q)}”.</p>`);
+ const prompt=`Du hjälper ett barn att spela piano. Ge högerhandens melodi (bara början, max 40 toner, enkel nybörjarversion) för låten "${q}".
+Svara ENDAST med JSON: {"found":true/false,"title":"låtens namn","notes":"ton-lista","thumb":["C4",...],"comment":"en kort mening på svenska"}.
+Tonformat: bokstav (C D E F G A B), ev. # för höjd, oktav 4 eller 5 (C4 = mitt-C), valfritt :längd i taktslag, t.ex. "E4 E4 F4 G4:2". Dela fraser med " | ". thumb = tummens ton för varje fras. Håll tonerna mellan C4 och C6, transponera om det behövs.
+Om du inte säkert känner till melodin, svara {"found":false}. Gissa inte.`;
+ try{
+  let r=await sampler(prompt,{modelTier:"default"});let t=r.text||"";const j=JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1));
+  if(!j.found||!j.notes){card(`<h2>Claude kände inte igen den</h2><p>Det blev inget förslag för “${esc(q)}”. Testa ett annat namn eller skriv egna toner.</p><div class="row"><button data-a="own">Skriv egna toner</button><button data-a="close">Stäng</button></div>`);return}
+  close();load({id:"",title:String(j.title||q).slice(0,60),notes:String(j.notes),thumb:Array.isArray(j.thumb)?j.thumb.map(String):null,ai:true,tempo:80});
+  if(j.comment)toast(String(j.comment).slice(0,140));
+ }catch(e){card(`<h2>Det gick inte just nu</h2><p>${e&&e.code==="rate_limited"?"För många frågor, vänta en stund.":"Claude svarade inte."}</p><div class="row"><button data-a="close">Stäng</button></div>`)}
+}
+
+/* ===== Dialog ===== */
+function card(h){$("card").innerHTML=h;$("over").classList.add("show")}
+function close(){$("over").classList.remove("show")}
+$("over").addEventListener("click",e=>{const b=e.target.closest("button");if(e.target===$("over"))return close();if(!b)return;const a=b.dataset.a;
+ if(a==="close")close();
+ if(a==="again"){close();cur=0;miss=0;tries=0;mark()}
+ if(a==="faster"){close();tempo=Math.min(160,tempo+10);$("tempo").value=tempo;$("tv").textContent=tempo;cur=0;miss=0;tries=0;mark();toast("Tempo "+tempo+". Tryck Lyssna för att höra det.")}
+ if(a==="own")ownDialog($("q").value&&looksLikeNotes($("q").value)?$("q").value:"");
+ if(a==="ownGo"){const t=$("ownT").value;if(!t.trim())return;close();load({id:"",title:"Mina toner",notes:t},true)}
+ if(a==="ai")askAI(b.dataset.q);
+});
+let tt=null;function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("show"),3800)}
+
+/* ===== Inställningar ===== */
+function setNames(){$("names").textContent=sv?"C D E … H":"C D E … B";if(song){buildKb();mark()}}
+$("names").onclick=()=>{sv=!sv;LS.set("sv",sv);setNames();toast(sv?"Svenska namn: den sista vita tangenten heter H":"Engelska namn: den sista vita tangenten heter B")};
+function setSnd(){$("snd").textContent=sound?"Ljud på":"Ljud av";$("snd").classList.toggle("on",sound)}
+$("snd").onclick=()=>{sound=!sound;LS.set("snd",sound);setSnd();audio()};
+
+/* ===== Mikrofon: hör det riktiga keyboardet (YIN-tonhöjd + väntar extra på rätt ton) ===== */
+let mic=null,an=null,buf=null,micT=null,sens=LS.get("sens",6),floor=.002;
+const MS=document.createElement("div");MS.className="mpanel";
+MS.innerHTML=`<div class="meter"><i id="lvl"></i><s id="thr"></s></div><div class="heard" id="heard">–</div><label class="sens">Känslighet <input type="range" id="sens" min="1" max="10" step="1" value="${sens}"></label>`;
+function thr(){return Math.max(floor*2.5,.03*Math.pow(.62,sens-1))}
+function yin(sr){
+ an.getFloatTimeDomainData(buf);const n=buf.length,W=n>>1;let rms=0;for(let i=0;i<n;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/n);
+ const maxT=Math.min(W-2,Math.floor(sr/55)),d=new Float32Array(maxT+2);
+ for(let t=1;t<=maxT+1;t++){let s=0;for(let i=0;i<W;i++){const x=buf[i]-buf[i+t];s+=x*x}d[t]=s}
+ d[0]=1;let run=0;for(let t=1;t<=maxT+1;t++){run+=d[t];d[t]=run?d[t]*t/run:1}
+ const minT=Math.floor(sr/1500);let tau=-1;
+ for(let t=minT;t<=maxT;t++){if(d[t]<.15){while(t+1<=maxT&&d[t+1]<d[t])t++;tau=t;break}}
+ if(tau<0){let b=1;for(let t=minT;t<=maxT;t++)if(d[t]<b){b=d[t];tau=t}if(b>.35)tau=-1}
+ let f=-1,q=1;if(tau>0){const a=d[tau-1],b=d[tau],c=d[tau+1],sh=(a-c)/(2*(a-2*b+c))||0;f=sr/(tau+(Math.abs(sh)<1?sh:0));q=b}
+ return {rms,f,q,d,maxT,minT};
+}
+/* hur tydligt finns målets tonhöjd (i någon oktav) i ljudet? lägre = tydligare */
+function targetFit(r,sr,m){let best=1;for(const o of [-12,0,12,24]){const t=Math.round(sr/(440*2**((m+o-69)/12)));if(t>=r.minT&&t<=r.maxT){best=Math.min(best,r.d[t],r.d[t-1],r.d[t+1])}}return best}
+let stab=-1,stabN=0,armed=true,last=-1,lowSince=1e9,tHit=0;
+function micLoop(){
+ const now=performance.now(),r=yin(ac.sampleRate),T=thr();
+ $("lvl").style.width=Math.min(100,Math.sqrt(r.rms/0.15)*100)+"%";$("thr").style.left=Math.min(100,Math.sqrt(T/0.15)*100)+"%";
+ if(r.rms<T*1.2)floor=floor*.98+r.rms*.02;
+ if(now<micMuteUntil){lowSince=Math.min(lowSince,r.rms);return}
+ if(r.rms<T){armed=true;stabN=0;tHit=0;lowSince=Math.min(lowSince,r.rms);return}
+ if(r.rms>lowSince*1.5+T*.3)armed=true; /* nytt anslag (även samma ton igen) */
+ lowSince=Math.min(lowSince*1.02+.0005,r.rms);
+ const m=r.f>0?Math.round(69+12*Math.log2(r.f/440)):-1;
+ if(m>0)$("heard").textContent=nm(m)+" · "+Math.round(r.f)+" Hz";
+ if(song&&cur<N.length&&!demoT){
+  const want=N[cur].m,fit=targetFit(r,ac.sampleRate,want);
+  tHit=fit<.3?tHit+1:0;
+  if(armed&&tHit>=2){armed=false;last=want;lowSince=r.rms;tHit=0;$("heard").textContent="Rätt: "+nm(want);return input(want,"mic")}
+ }
+ if(m<0)return;if(m===stab)stabN++;else{stab=m;stabN=1}
+ if(stabN>=4&&armed&&r.q<.15){armed=false;last=m;lowSince=r.rms;input(m,"mic")}
+}
+async function micOn(){
+ try{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error(location.protocol==="https:"?"none":"https");
+  try{if(navigator.audioSession)navigator.audioSession.type="play-and-record"}catch(e){}
+  mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
+  audio();if(ac.state!=="running"){try{await ac.resume()}catch(e){}}
+  const src=ac.createMediaStreamSource(mic);an=ac.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=0;buf=new Float32Array(an.fftSize);src.connect(an);
+  $("hear").replaceChildren(MS);$("sens").oninput=e=>{sens=+e.target.value;LS.set("sens",sens)};
+  micT=setInterval(micLoop,40);$("listen").classList.add("on");$("listen").lastChild.textContent="Lyssnar";
+  toast("Spela på keyboardet. Mätaren ska slå över strecket när du spelar.");
+ }catch(e){
+  const https=e&&e.message==="https";
+  card(`<h2>Mikrofonen startar inte</h2><p>${https?"Sidan måste öppnas via en https-adress för att Safari ska tillåta mikrofonen.":"Mikrofonen är blockerad här. Inne i Claude går den inte att använda. Öppna den fristående sidan i Safari: <a href="https://marcuslundh-gif.github.io/pianolararen/" style="color:#ff7a59;font-weight:800">marcuslundh-gif.github.io/pianolararen</a>. Om Safari frågar, välj Tillåt (aA-menyn → Webbplatsinställningar → Mikrofon)."}</p><div class="row"><button class="go" data-a="close">Okej</button></div>`);
+ }
+}
+function micOff(){clearInterval(micT);micT=null;mic&&mic.getTracks().forEach(t=>t.stop());mic=null;$("listen").classList.remove("on");$("listen").lastChild.textContent="Hör keyboardet";$("hear").textContent=midi?"MIDI ansluten":"";try{if(navigator.audioSession)navigator.audioSession.type="auto"}catch(e){}}
+$("listen").onclick=()=>micT?micOff():micOn();
+
+/* ===== USB-MIDI (Chrome/Edge på dator; Safari på iPad saknar Web MIDI) ===== */
+let midi=false;
+if(navigator.requestMIDIAccess){navigator.requestMIDIAccess().then(acc=>{
+ const hook=()=>{let any=false;acc.inputs.forEach(inp=>{any=true;inp.onmidimessage=e=>{const [s,n,v]=e.data;if((s&240)===144&&v>0){const k=keyEls[n];if(k){k.classList.add("dn");setTimeout(()=>k.classList.remove("dn"),150)}input(n,"midi")}}});midi=any;if(any&&!micT)$("hear").textContent="MIDI ansluten"};
+ hook();acc.onstatechange=hook}).catch(()=>{})}
+
+/* ===== Röst för låtnamn ===== */
+$("micQ").addEventListener("click",()=>{
+ if(dict){$("q").value="";dict.start().catch(err=>{if(err&&err.code==="not_granted"){dict=null}$("q").focus()});return}
+ $("q").focus();toast("Tryck på mikrofonen på iPadens tangentbord och säg låtens namn");
+});
+
+/* ===== Start ===== */
+setNames();setSnd();chips();
+lo=60;hi=84;N=[];buildKb();
+$("lane").insertAdjacentHTML("beforeend",`<div class="empty"><div><b>Vilken låt vill du spela?</b>Tryck på en låt ovanför, eller skriv och säg namnet.<br>Testa <i>Death Note</i> först.</div></div>`);
+if(window.claude&&claude.use){
+ claude.use("sample").then(s=>{sampler=s}).catch(()=>{});
+ claude.use("dictation").then(d=>{if(!d)return;dict=d;
+  d.onPartial(({text})=>{$("q").value=text});
+  d.onFinal(({text})=>{$("q").value=text;d.stop().catch(()=>{});$("find").requestSubmit()});
+  d.onState(({state})=>$("micQ").classList.toggle("on",state==="listening"))}).catch(()=>{});
+}
+}
+</script>
+</body>
+</html>
