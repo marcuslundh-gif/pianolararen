@@ -66,8 +66,16 @@ button svg{width:22px;height:22px}
 .ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .ctrl .grp{display:flex;gap:8px;align-items:center}
 .ctrl .sp{flex:1}
+button.big{font-size:18px;min-height:50px;padding:0 18px}
+.start{position:absolute;inset:0;z-index:5;display:none;place-items:center;background:rgba(20,14,30,.55);backdrop-filter:blur(2px)}
+.start.show{display:grid}
+.start .in{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.start h3{margin:0;font:800 30px/1.1 "Baloo 2",sans-serif}
+.start .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.start button{min-height:64px;font-size:22px;padding:0 26px;border-radius:18px}
+.start button svg{width:28px;height:28px}
 .tempo{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 12px;min-height:44px;font-weight:800}
-.tempo input{width:130px;accent-color:var(--next)}
+.tempo input{width:100px;accent-color:var(--next)}
 .kbw{position:relative;height:clamp(150px,30vh,260px)}
 .kb{position:absolute;inset:0;touch-action:none}
 .k{position:absolute;top:0;border-radius:0 0 10px 10px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:10px;font:800 18px "Baloo 2",sans-serif;transition:background .12s}
@@ -123,19 +131,26 @@ button svg{width:22px;height:22px}
    <div class="say" id="say"></div>
    <div class="bar" id="bar" style="width:0"></div>
   </div>
-  <div class="lane" id="lane"><div class="hit"></div></div>
+  <div class="lane" id="lane"><div class="hit"></div>
+   <div class="start" id="start"><div class="in"><h3 id="stT">Redo!</h3><div class="row">
+    <button id="stL"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>Lyssna</button>
+    <button id="stP" class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18v14H3zM6 5v8h2V5M11 5v8h2V5M16 5v8h2V5"/></svg>Spela själv</button>
+   </div><div class="sub">Spela på keyboardet eller på skärmen</div></div></div>
+  </div>
   <div class="rot">Vrid iPaden till liggande läge för stora tangenter</div>
  </div>
  <div class="ctrl">
   <div class="grp">
    <button id="back" title="En ton bakåt" aria-label="En ton bakåt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 6h2v12H7zM20 6v12l-9-6z"/></svg><span class="hide-s">Bakåt</span></button>
    <button id="again" title="Ta om frasen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg><span class="hide-s">Ta om</span></button>
-   <button id="demo" title="Lyssna på frasen"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4zM16 8a5 5 0 0 1 0 8M18.5 5.5a8.5 8.5 0 0 1 0 13" stroke="currentColor" stroke-width="2" fill="none"/></svg>Lyssna</button>
-   <button id="restart" title="Börja om från början">Börja om</button>
+  </div>
+  <div class="grp">
+   <button id="demo" class="big" title="Appen spelar låten"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg><span>Lyssna</span></button>
+   <button id="self" class="big go" title="Du spelar själv, appen lyssnar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18v14H3zM6 5v8h2V5M11 5v8h2V5M16 5v8h2V5"/></svg><span>Spela själv</span></button>
   </div>
   <div class="sp"></div>
   <label class="tempo">Tempo <input type="range" id="tempo" min="40" max="160" step="5" value="80"><span id="tv">80</span></label>
-  <button id="listen" title="Lyssna på riktiga keyboardet med mikrofonen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Hör keyboardet</span></button>
+  <button id="listen" title="Lyssna på riktiga keyboardet med mikrofonen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Mikrofon</span></button>
   <button id="names" title="Byt mellan svenska (H) och engelska (B) tonnamn">C D E … H</button>
   <button id="snd" title="Ljud på skärmtangenter">Ljud på</button>
  </div>
@@ -166,7 +181,45 @@ const SONGS=[
   thumb:["C4","C4","C4","C4","C4","C4","C4","C4","C4","C4"]},
  {id:"noak",title:"Gubben Noak",from:"Bellman",keys:["gubben noak","noak","bellman"],tempo:100,
   notes:"C4 C4 C4 E4 | D4 D4 D4 F4 | E4 E4 D4 D4 | C4:3",
-  thumb:["C4","C4","C4","C4"]}
+  thumb:["C4","C4","C4","C4"]},
+ {id:"countdown",title:"The Final Countdown",from:"Europe",keys:["final countdown","the final countdown","its the final countdown","it's the final countdown","countdown","europe"],tempo:110,
+  notes:"C#5:0.25 B4:0.25 C#5 F#4:2 | D5:0.25 C#5:0.25 D5:0.5 C#5:0.5 B4:2 | D5:0.25 C#5:0.25 D5 F#4:2 | B4:0.25 A4:0.25 B4:0.5 A4:0.5 G#4:0.5 B4:0.5 A4:2",
+  src:"Riffet i F#-moll. Stämmer med Hooktheorys tonart och tonomfång."},
+ {id:"pirate",title:"He's a Pirate",from:"Pirates of the Caribbean",keys:["pirate","pirates","hes a pirate","he's a pirate","pirates of the caribbean","pirat"],tempo:100,
+  notes:"A3:0.5 C4:0.5 D4 D4 D4:0.5 E4:0.5 F4 F4 F4:0.5 G4:0.5 E4 E4 D4:0.5 C4:0.5 C4:0.5 D4:1.5 | A3:0.5 C4:0.5 D4 D4 D4:0.5 E4:0.5 F4 F4 F4:0.5 G4:0.5 E4 E4 D4:0.5 C4:0.5 D4:2 | A3:0.5 C4:0.5 D4 D4 D4:0.5 F4:0.5 G4 G4 G4:0.5 A4:0.5 A#4 A#4 A4:0.5 G4:0.5 A4:0.5 D4:1.5",
+  src:"Tonerna kontrollerade mot synthesizernotes.com."},
+ {id:"hedwig",title:"Hedwigs tema",from:"Harry Potter",keys:["harry potter","hedwig","hedwigs theme","hedwig's theme","hedwigs tema"],tempo:80,
+  notes:"B3 E4:1.5 G4:0.5 F#4 E4:2 B4 A4:3 F#4:3 | E4:1.5 G4:0.5 F#4 D#4:2 F4 B3:3 | B3 E4:1.5 G4:0.5 F#4 E4:2 B4 D5:2 C#5 C5:2 G#4 C5:1.5 B4:0.5 A#4 A#3:2 G4 E4:3",
+  src:"Början kontrollerad mot synthesizernotes.com."},
+ {id:"megalovania",title:"Megalovania",from:"Undertale",keys:["megalovania","undertale","sans"],tempo:110,
+  notes:"D4:0.5 D4:0.5 D5 A4:1.5 G#4 G4 F4 D4:0.5 F4:0.5 G4:0.5 | C4:0.5 C4:0.5 D5 A4:1.5 G#4 G4 F4 D4:0.5 F4:0.5 G4:0.5 | B3:0.5 B3:0.5 D5 A4:1.5 G#4 G4 F4 D4:0.5 F4:0.5 G4:0.5 | A#3:0.5 A#3:0.5 D5 A4:1.5 G#4 G4 F4 D4:0.5 F4:0.5 G4:0.5",
+  src:"Kontrollerad mot pianoletternotes."},
+ {id:"starwars",title:"Star Wars",from:"Huvudtemat",keys:["star wars","starwars","stjärnornas krig"],tempo:100,
+  notes:"G4:0.33 G4:0.33 G4:0.33 C5:2 G5:2 | F5:0.33 E5:0.33 D5:0.33 C6:2 G5 | F5:0.33 E5:0.33 D5:0.33 C6:2 G5 | F5:0.33 E5:0.33 F5:0.33 D5:2"},
+ {id:"imperial",title:"Imperiets marsch",from:"Star Wars",keys:["imperial march","imperiets marsch","darth vader","vader"],tempo:100,
+  notes:"G4 G4 G4 D#4:0.75 A#4:0.25 G4 D#4:0.75 A#4:0.25 G4:2 | D5 D5 D5 D#5:0.75 A#4:0.25 F#4 D#4:0.75 A#4:0.25 G4:2"},
+ {id:"got",title:"Game of Thrones",from:"Ledmotivet",keys:["game of thrones","got","thrones"],tempo:120,
+  notes:"G4:1.5 C4:1.5 D#4:0.5 F4:0.5 G4:1.5 C4:1.5 D#4:0.5 F4:0.5 | G4:1.5 C4:1.5 D#4:0.5 F4:0.5 G4:1.5 C4:1.5 D#4:0.5 F4:0.5 | G4:1.5 C4:1.5 E4:0.5 F4:0.5 G4:1.5 C4:1.5 E4:0.5 F4:0.5 | G4:1.5 C4:1.5 E4:0.5 F4:0.5 G4:1.5 C4:1.5 E4:0.5 F4:0.5",
+  src:"Kontrollerad mot synthesizernotes.com."},
+ {id:"furelise",title:"Für Elise",from:"Beethoven",keys:["fur elise","für elise","elise","fur elisa"],tempo:90,
+  notes:"E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 A4:1.5 | C4:0.5 E4:0.5 A4:0.5 B4:1.5 | E4:0.5 G#4:0.5 B4:0.5 C5:1.5 | E4:0.5 E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 A4:1.5 | C4:0.5 E4:0.5 A4:0.5 B4:1.5 | E4:0.5 C5:0.5 B4:0.5 A4:2"},
+ {id:"seven",title:"Seven Nation Army",from:"The White Stripes",keys:["seven nation army","seven nation","white stripes"],tempo:110,
+  notes:"E4:1.5 E4:0.5 G4:0.75 E4:0.75 D4:0.5 C4:2 B3:2 | E4:1.5 E4:0.5 G4:0.75 E4:0.75 D4:0.5 C4:2 B3:2"},
+ {id:"smoke",title:"Smoke on the Water",from:"Deep Purple",keys:["smoke on the water","smoke","deep purple"],tempo:110,
+  notes:"G4 A#4 C5:1.5 | G4 A#4 C#5:0.5 C5:2 | G4 A#4 C5:1.5 A#4 G4:2"},
+ {id:"nokia",title:"Nokia-signalen",from:"Gran Vals, Tárrega",keys:["nokia","nokia ringsignal","ringsignal","gran vals"],tempo:120,
+  notes:"E5:0.5 D5:0.5 F#4 G#4 | C#5:0.5 B4:0.5 D4 E4 | B4:0.5 A4:0.5 C#4 E4 A4:2"},
+ {id:"birthday",title:"Happy Birthday",from:"Födelsedagssång",keys:["happy birthday","birthday","grattis","födelsedag"],tempo:100,
+  notes:"C4:0.75 C4:0.25 D4 C4 F4 E4:2 | C4:0.75 C4:0.25 D4 C4 G4 F4:2 | C4:0.75 C4:0.25 C5 A4 F4 E4 D4:2 | A#4:0.75 A#4:0.25 A4 F4 G4 F4:2"},
+ {id:"wewish",title:"We Wish You a Merry Christmas",from:"Julsång",keys:["we wish you","merry christmas","we wish you a merry christmas"],tempo:110,
+  notes:"D4 G4 G4:0.5 A4:0.5 G4:0.5 F#4:0.5 E4 E4 | E4 A4 A4:0.5 B4:0.5 A4:0.5 G4:0.5 F#4 D4 | D4 B4 B4:0.5 C5:0.5 B4:0.5 A4:0.5 G4 E4 | D4:0.5 D4:0.5 E4 A4 F#4 G4:2"},
+ {id:"stillanatt",title:"Stilla natt",from:"Julsång",keys:["stilla natt","silent night","stilla"],tempo:90,
+  notes:"G4:1.5 A4:0.5 G4 E4:3 | G4:1.5 A4:0.5 G4 E4:3 | D5:2 D5 B4:3 | C5:2 C5 G4:3 | A4:2 A4 C5:1.5 B4:0.5 A4 G4:1.5 A4:0.5 G4 E4:3 | A4:2 A4 C5:1.5 B4:0.5 A4 G4:1.5 A4:0.5 G4 E4:3 | D5:2 D5 F5:1.5 D5:0.5 B4 C5:3 E5:3 | C5 G4 E4 G4:1.5 F4:0.5 D4 C4:3"},
+ {id:"mary",title:"Mary Had a Little Lamb",from:"Barnvisa",keys:["mary","mary had a little lamb","little lamb"],tempo:100,
+  notes:"E4 D4 C4 D4 E4 E4 E4:2 | D4 D4 D4:2 E4 G4 G4:2 | E4 D4 C4 D4 E4 E4 E4 E4 | D4 D4 E4 D4 C4:4"},
+ {id:"jaws",title:"Hajen",from:"Jaws",keys:["jaws","hajen","haj"],tempo:90,
+  notes:"E3:2 F3:2 E3:2 F3:2 | E3 F3 E3 F3 E3:0.5 F3:0.5 E3:0.5 F3:0.5 E3:0.5 F3:0.5 E3:0.5 F3:0.5"}
+
 ];
 
 /* ===== Hjälpare ===== */
@@ -191,10 +244,10 @@ function wiOf(n){const t=tok(n,4);return t?t.wi:28}
 function parse(str,thumbs){
  const out=[];let ph=0,bad=[];
  str.split("|").forEach((part,pi)=>{
-  const th=wiOf((thumbs&&thumbs[pi])||"");
   const ts=part.trim().split(/[\s,]+/).filter(Boolean);
+  let th=thumbs&&thumbs[pi]?wiOf(thumbs[pi]):Math.min(...ts.map(t=>{const n=tok(t,4);return n?n.wi:99}));
   ts.forEach((t,i)=>{const n=tok(t,4);if(!n){bad.push(t);return}
-   let f=n.f;if(!f){f=n.wi-th+1;if(!thumbs||!thumbs[pi])f=0;else f=Math.min(5,Math.max(1,f))}
+   let f=n.f;if(!f)f=Math.min(5,Math.max(1,n.wi-th+1));
    out.push({m:n.m,d:n.d,f,ph:pi,start:i===0})});
  });
  return {notes:out,bad};
@@ -211,7 +264,7 @@ function tone(m,dur=.5,vol=.28){const a=audio();if(!a)return;const t=a.currentTi
 }
 
 /* ===== Tillstånd ===== */
-let song=null,N=[],cur=0,miss=0,tries=0,lo=60,hi=84,keyEls={},demoT=null,tempo=80;
+let mode="idle",song=null,N=[],cur=0,miss=0,tries=0,lo=60,hi=84,keyEls={},demoT=null,tempo=80;
 const best=LS.get("best",{});
 
 /* ===== Låtknappar ===== */
@@ -283,7 +336,7 @@ function flash(m,cls){const k=keyEls[m];if(!k)return;k.classList.remove(cls);voi
 
 /* ===== Spel-logik ===== */
 function load(s,isOwn){
- stopDemo();song=s;const p=parse(s.notes,s.thumb);N=p.notes;
+ stopDemo();mode="idle";song=s;const p=parse(s.notes,s.thumb);N=p.notes;
  if(!N.length){toast("Hittade inga toner att spela");song=null;return}
  cur=0;miss=0;tries=0;tempo=s.tempo||80;$("tempo").value=tempo;$("tv").textContent=tempo;
  for(const el of blocks.values())el.remove();blocks.clear();
@@ -293,11 +346,10 @@ function load(s,isOwn){
  chips();mark();
  if(p.bad.length)toast("Hoppade över: "+p.bad.slice(0,5).join(" "));
  else if(s.src)toast(s.src);
- card(`<h2>${esc(s.title)}</h2><p><b>1.</b> Tryck <b>Lyssna</b> så spelar jag början.<br><b>2.</b> Spela den <b style="color:var(--next)">orange</b> tangenten med fingret i cirkeln (1 = tummen).<br><b>3.</b> Jag väntar tills du spelar rätt, sen kommer nästa ton.</p>
- <div class="row"><button class="go" data-a="listen1">Lyssna först</button><button data-a="close">Börja spela</button></div>`);
+ mode="idle";listen();
 }
 function input(m,via){
- if(!song||demoT||cur>=N.length)return;
+ if(!song||mode!=="play"||cur>=N.length)return;
  const want=N[cur].m;
  const ok=via==="tap"||via==="key"?m===want:((m-want)%12===0);
  if(ok){flash(want,"good");cur++;tries=0;
@@ -313,29 +365,41 @@ function input(m,via){
 function phraseStart(i){i=Math.min(i,N.length-1);while(i>0&&!N[i].start)i--;return Math.max(0,i)}
 function done(){
  const st=miss===0?3:miss<=4?2:1;if(!song.ai&&song.id&&(best[song.id]||0)<st){best[song.id]=st;LS.set("best",best)}
- chips();laneDraw();mark();
+ chips();laneDraw();mark();mode="done";
  [0,4,7,12].forEach((d,i)=>setTimeout(()=>tone(72+d,.3,.18),i*110));
  card(`<h2>${["","Klart!","Jättebra!","Perfekt!"][st]}</h2><div class="stars">${"★".repeat(st)}<i>${"★".repeat(3-st)}</i></div>
   <p>${miss===0?"Inga fel alls.":miss+" fel tangent"+(miss>1?"er":"")+". "+(st<3?"Spela igen för fler stjärnor!":"")}</p>
-  <div class="row"><button class="go" data-a="again">Spela igen</button><button data-a="faster">Igen lite snabbare</button><button data-a="close">Välj ny låt</button></div>`);
+  <div class="row"><button class="go" data-a="again">Spela igen</button><button data-a="listen1">Lyssna igen</button><button data-a="close">Välj ny låt</button></div>`);
 }
-$("back").onclick=()=>{if(!song)return;stopDemo();cur=Math.max(0,cur-1);tries=0;mark()};
-$("again").onclick=()=>{if(!song)return;stopDemo();cur=phraseStart(cur>=N.length?N.length-1:cur);tries=0;mark()};
-$("restart").onclick=()=>{if(!song)return;stopDemo();cur=0;miss=0;tries=0;mark()};
+$("back").onclick=()=>{if(!song)return;stopDemo();mode="play";setMode("play");cur=Math.max(0,cur-1);tries=0;mark()};
+$("again").onclick=()=>{if(!song)return;stopDemo();setMode("play");cur=phraseStart(cur>=N.length?N.length-1:cur);tries=0;mark()};
+
 $("tempo").oninput=e=>{tempo=+e.target.value;$("tv").textContent=tempo};
 
-/* Lyssna: spelar frasen från nuvarande ton och går tillbaka så att man får försöka själv */
-function stopDemo(){if(demoT){clearTimeout(demoT);demoT=null;$("demo").classList.remove("on");$("demo").lastChild.textContent="Lyssna";}}
-$("demo").onclick=()=>{
- if(!song)return;if(demoT){const back=$("demo").dataset.from;stopDemo();cur=+back;mark();return}
- audio();const from=cur>=N.length?0:cur,ph=N[from].ph;let i=from;
- $("demo").dataset.from=from;$("demo").classList.add("on");$("demo").lastChild.textContent="Stopp";
+/* Lägen: idle (välj), listen (appen spelar hela låten), play (du spelar, appen väntar) */
+function setMode(m){mode=m;
+ $("start").classList.toggle("show",!!song&&m==="idle");
+ $("demo").classList.toggle("on",m==="listen");$("demo").lastChild.textContent=m==="listen"?"Stopp":"Lyssna";
+ $("self").classList.toggle("on",m==="play");
+ $("stT").textContent=song?song.title:"";
+ if(m==="idle"&&song){cur=0;mark();$("say").innerHTML="Lyssna eller <b>spela själv</b>"}
+}
+function stopDemo(){if(demoT){clearTimeout(demoT);demoT=null}if(mode==="listen")setMode("idle")}
+function listen(){
+ if(!song)return;audio();if(demoT)clearTimeout(demoT);close();setMode("listen");let i=0;cur=0;
  const step=()=>{
-  if(i>=N.length||N[i].ph!==ph){demoT=null;$("demo").classList.remove("on");$("demo").lastChild.textContent="Lyssna";cur=from;tries=0;mark();$("say").innerHTML="Din tur! "+$("say").innerHTML;return}
-  cur=i;mark();const n=N[i],sec=60/tempo*n.d;tone(n.m,Math.min(sec,1.2));flash(n.m,"good");i++;
+  if(i>=N.length){demoT=null;cur=0;setMode("idle");$("stT").textContent="Din tur!";return}
+  cur=i;mark();$("say").innerHTML="Lyssna …";const n=N[i],sec=60/tempo*n.d;tone(n.m,Math.min(sec,1.2));flash(n.m,"good");i++;
   demoT=setTimeout(step,sec*1000);
- };step();
-};
+ };demoT=setTimeout(step,250);
+}
+function playSelf(){
+ if(!song)return;audio();if(demoT){clearTimeout(demoT);demoT=null}close();
+ cur=0;miss=0;tries=0;setMode("play");mark();
+ if(!micT)micOn(true);
+}
+$("demo").onclick=()=>{if(mode==="listen")stopDemo();else listen()};
+$("self").onclick=playSelf;$("stL").onclick=listen;$("stP").onclick=playSelf;
 
 /* ===== Söka låt ===== */
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9#' ]/g," ").replace(/\s+/g," ").trim();
@@ -352,7 +416,7 @@ $("find").addEventListener("submit",e=>{e.preventDefault();audio();const q=$("q"
 
 let sampler=null,dict=null;
 function notFound(q){
- card(`<h2>Den låten har jag inte än</h2><p>“${esc(q)}” finns inte i min låtlista. Du kan välja en låt i listan, skriva in tonerna själv${sampler?", eller be Claude föreslå tonerna (kan bli fel, lyssna och jämför med originalet)":""}.</p>
+ card(`<h2>Den låten har jag inte än</h2><p>“${esc(q)}” finns inte bland mina ${SONGS.length} låtar. Appen kan inte söka på nätet själv, för webbläsaren stoppar det. Be Claude i Pianoläraren-projektet lägga till låten, så letar Claude upp och kollar tonerna. Du kan också skriva tonerna själv${sampler?" eller få ett snabbt förslag från Claude här (kan bli fel)":""}.</p>
  <div class="row">${sampler?`<button class="go" data-a="ai" data-q="${esc(q)}">Be Claude föreslå toner</button>`:""}<button data-a="own">Skriv egna toner</button><button data-a="close">Stäng</button></div>`);
 }
 function ownDialog(txt){
@@ -380,9 +444,9 @@ function card(h){$("card").innerHTML=h;$("over").classList.add("show")}
 function close(){$("over").classList.remove("show")}
 $("over").addEventListener("click",e=>{const b=e.target.closest("button");if(e.target===$("over"))return close();if(!b)return;const a=b.dataset.a;
  if(a==="close")close();
- if(a==="listen1"){close();$("demo").click()}
- if(a==="again"){close();cur=0;miss=0;tries=0;mark()}
- if(a==="faster"){close();tempo=Math.min(160,tempo+10);$("tempo").value=tempo;$("tv").textContent=tempo;cur=0;miss=0;tries=0;mark();toast("Tempo "+tempo+". Tryck Lyssna för att höra det.")}
+ if(a==="listen1"){close();listen()}
+ if(a==="again"){close();playSelf()}
+ if(a==="faster"){close();tempo=Math.min(160,tempo+10);$("tempo").value=tempo;$("tv").textContent=tempo;listen()}
  if(a==="own")ownDialog($("q").value&&looksLikeNotes($("q").value)?$("q").value:"");
  if(a==="ownGo"){const t=$("ownT").value;if(!t.trim())return;close();load({id:"",title:"Mina toner",notes:t},true)}
  if(a==="ai")askAI(b.dataset.q);
@@ -432,7 +496,7 @@ function micLoop(){
  if(m<0)return;if(m===stab)stabN++;else{stab=m;stabN=1}
  if(stabN>=4&&armed&&r.q<.15){armed=false;last=m;lowSince=r.rms;input(m,"mic")}
 }
-async function micOn(){
+async function micOn(quiet){
  try{
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error(location.protocol==="https:"?"none":"https");
   try{if(navigator.audioSession)navigator.audioSession.type="play-and-record"}catch(e){}
@@ -441,8 +505,9 @@ async function micOn(){
   const src=ac.createMediaStreamSource(mic);an=ac.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=0;buf=new Float32Array(an.fftSize);src.connect(an);
   $("hear").replaceChildren(MS);$("sens").oninput=e=>{sens=+e.target.value;LS.set("sens",sens)};
   micT=setInterval(micLoop,40);$("listen").classList.add("on");$("listen").lastChild.textContent="Lyssnar";
-  toast("Spela på keyboardet. Mätaren ska slå över strecket när du spelar.");
+  toast("Jag lyssnar! Spela på keyboardet eller på skärmen.");
  }catch(e){
+  if(quiet){toast("Mikrofonen fungerar inte här. Tryck på skärmens tangenter.");return}
   const https=e&&e.message==="https";
   card(`<h2>Mikrofonen startar inte</h2><p>${https?"Sidan måste öppnas via en https-adress för att Safari ska tillåta mikrofonen.":"Mikrofonen är blockerad här. Inne i Claude går den inte att använda. Öppna den fristående sidan i Safari: <a href='https://marcuslundh-gif.github.io/pianolararen/' style='color:#ff7a59;font-weight:800'>marcuslundh-gif.github.io/pianolararen</a>. Om Safari frågar, välj Tillåt (aA-menyn → Webbplatsinställningar → Mikrofon)."}</p><div class="row"><button class="go" data-a="close">Okej</button></div>`);
  }
@@ -459,6 +524,13 @@ if(navigator.requestMIDIAccess){navigator.requestMIDIAccess().then(acc=>{
 /* ===== Röst för låtnamn ===== */
 $("micQ").addEventListener("click",()=>{
  if(dict){$("q").value="";dict.start().catch(err=>{if(err&&err.code==="not_granted"){dict=null}$("q").focus()});return}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(SR){try{const r=new SR();r.lang="sv-SE";r.interimResults=true;r.maxAlternatives=1;
+  $("micQ").classList.add("on");$("q").value="";$("q").placeholder="Säg låtens namn …";
+  r.onresult=e=>{let t="";for(const x of e.results)t+=x[0].transcript;$("q").value=t;if(e.results[e.results.length-1].isFinal){r.stop()}};
+  r.onend=()=>{$("micQ").classList.remove("on");$("q").placeholder="Skriv eller säg en låt … t.ex. Death Note";if($("q").value.trim())$("find").requestSubmit()};
+  r.onerror=()=>{$("micQ").classList.remove("on");$("q").focus();toast("Rösten gick inte. Tryck på mikrofonen på iPadens tangentbord i stället.")};
+  r.start();return}catch(e){}}
  $("q").focus();toast("Tryck på mikrofonen på iPadens tangentbord och säg låtens namn");
 });
 
