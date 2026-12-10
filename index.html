@@ -202,7 +202,8 @@ function parse(str,thumbs){
 
 /* ===== Ljud ===== */
 let ac=null,master=null,sound=LS.get("snd",true),micMuteUntil=0;
-function audio(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.gain.value=.7;master.connect(ac.destination)}if(ac.state==="suspended")ac.resume().catch(()=>{});return ac}
+function audio(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.gain.value=.7;master.connect(ac.destination)}try{if(navigator.audioSession&&!mic)navigator.audioSession.type="playback"}catch(e){}
+ if(ac.state==="suspended")ac.resume().catch(()=>{});return ac}
 function tone(m,dur=.5,vol=.28){const a=audio();if(!a)return;const t=a.currentTime,f=440*2**((m-69)/12);
  const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(vol*.4,t+.18);g.gain.exponentialRampToValueAtTime(.0008,t+dur+.7);g.connect(master);
  [[1,"triangle",1],[2,"sine",.3],[3,"sine",.1],[4,"sine",.05]].forEach(([h,ty,amp])=>{const o=a.createOscillator(),og=a.createGain();o.type=ty;o.frequency.value=f*h;og.gain.value=amp;o.connect(og);og.connect(g);o.start(t);o.stop(t+dur+.8)});
@@ -292,6 +293,8 @@ function load(s,isOwn){
  chips();mark();
  if(p.bad.length)toast("Hoppade över: "+p.bad.slice(0,5).join(" "));
  else if(s.src)toast(s.src);
+ card(`<h2>${esc(s.title)}</h2><p><b>1.</b> Tryck <b>Lyssna</b> så spelar jag början.<br><b>2.</b> Spela den <b style="color:var(--next)">orange</b> tangenten med fingret i cirkeln (1 = tummen).<br><b>3.</b> Jag väntar tills du spelar rätt, sen kommer nästa ton.</p>
+ <div class="row"><button class="go" data-a="listen1">Lyssna först</button><button data-a="close">Börja spela</button></div>`);
 }
 function input(m,via){
  if(!song||demoT||cur>=N.length)return;
@@ -377,6 +380,7 @@ function card(h){$("card").innerHTML=h;$("over").classList.add("show")}
 function close(){$("over").classList.remove("show")}
 $("over").addEventListener("click",e=>{const b=e.target.closest("button");if(e.target===$("over"))return close();if(!b)return;const a=b.dataset.a;
  if(a==="close")close();
+ if(a==="listen1"){close();$("demo").click()}
  if(a==="again"){close();cur=0;miss=0;tries=0;mark()}
  if(a==="faster"){close();tempo=Math.min(160,tempo+10);$("tempo").value=tempo;$("tv").textContent=tempo;cur=0;miss=0;tries=0;mark();toast("Tempo "+tempo+". Tryck Lyssna för att höra det.")}
  if(a==="own")ownDialog($("q").value&&looksLikeNotes($("q").value)?$("q").value:"");
@@ -440,10 +444,10 @@ async function micOn(){
   toast("Spela på keyboardet. Mätaren ska slå över strecket när du spelar.");
  }catch(e){
   const https=e&&e.message==="https";
-  card(`<h2>Mikrofonen startar inte</h2><p>${https?"Sidan måste öppnas via en https-adress för att Safari ska tillåta mikrofonen.":"Mikrofonen är blockerad här. Inne i Claude går den inte att använda. Öppna den fristående sidan i Safari: <a href="https://marcuslundh-gif.github.io/pianolararen/" style="color:#ff7a59;font-weight:800">marcuslundh-gif.github.io/pianolararen</a>. Om Safari frågar, välj Tillåt (aA-menyn → Webbplatsinställningar → Mikrofon)."}</p><div class="row"><button class="go" data-a="close">Okej</button></div>`);
+  card(`<h2>Mikrofonen startar inte</h2><p>${https?"Sidan måste öppnas via en https-adress för att Safari ska tillåta mikrofonen.":"Mikrofonen är blockerad här. Inne i Claude går den inte att använda. Öppna den fristående sidan i Safari: <a href='https://marcuslundh-gif.github.io/pianolararen/' style='color:#ff7a59;font-weight:800'>marcuslundh-gif.github.io/pianolararen</a>. Om Safari frågar, välj Tillåt (aA-menyn → Webbplatsinställningar → Mikrofon)."}</p><div class="row"><button class="go" data-a="close">Okej</button></div>`);
  }
 }
-function micOff(){clearInterval(micT);micT=null;mic&&mic.getTracks().forEach(t=>t.stop());mic=null;$("listen").classList.remove("on");$("listen").lastChild.textContent="Hör keyboardet";$("hear").textContent=midi?"MIDI ansluten":"";try{if(navigator.audioSession)navigator.audioSession.type="auto"}catch(e){}}
+function micOff(){clearInterval(micT);micT=null;mic&&mic.getTracks().forEach(t=>t.stop());mic=null;$("listen").classList.remove("on");$("listen").lastChild.textContent="Hör keyboardet";$("hear").textContent=midi?"MIDI ansluten":"";try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}}
 $("listen").onclick=()=>micT?micOff():micOn();
 
 /* ===== USB-MIDI (Chrome/Edge på dator; Safari på iPad saknar Web MIDI) ===== */
