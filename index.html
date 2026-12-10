@@ -630,12 +630,26 @@ function nnParse(html){const ph=[];let count=0;
   const ns=[];for(const t of tk){const g=[...t.matchAll(NN_T)];for(const [,o,L,acc] of g)ns.push([L+acc+NN_OCT[o],g.length>1?.5:1])}
   if(ns.length<2)continue;ns[ns.length-1][1]=2;count+=ns.length;ph.push(ns.map(([n,d])=>d===1?n:n+":"+d).join(" "));if(count>400)break}
  return {notes:ph.join(" | "),count}}
+// Betyg 0–1 på hur bra tonerna är att spela: har rytm, rimliga hopp, lagom omfång, lagom längd. Enkel version före svår.
+function noteQuality(notes,label){
+ const ph=String(notes||"").split("|").map(p=>p.trim().split(/\s+/).map(t=>tok(t,4)).filter(Boolean)).filter(p=>p.length);
+ const all=ph.flat();if(all.length<2)return 0;
+ const inner=ph.flatMap(p=>p.slice(0,-1)),rh=Math.min(1,(inner.filter(n=>n.d!==1).length/Math.max(1,inner.length))*5);
+ let ok=0,n=0;for(const p of ph)for(let i=1;i<p.length;i++){n++;if(Math.abs(p[i].m-p[i-1].m)<=9)ok++}
+ const smooth=n?ok/n:0;
+ const ms=all.map(x=>x.m).sort((a,b)=>a-b),span=ms[Math.floor(ms.length*.95)]-ms[Math.floor(ms.length*.05)];
+ const spanS=span<=24?1:span>=40?0:(40-span)/16,len=Math.min(1,all.length/30);
+ const lab=String(label||"").toLowerCase(),adj=/hard|svår|advanced/.test(lab)?-.15:/simpl|easy|enkel|beginner/.test(lab)?.1:0;
+ return Math.max(0,Math.min(1,.25*rh+.35*smooth+.25*spanS+.15*len+adj));
+}
 async function webSearch(q){
  card(`<h2>Söker på nätet …</h2><p>Letar efter “${esc(q)}” bland pianotoner på flera sajter.</p>`);
  try{const r=await fetch(WEB_URL.replace(/\/$/,"")+"/?q="+encodeURIComponent(q));const j=await r.json();if(!j.ok)throw 0;
-  webHits=(j.posts||[]).map(p=>{const t=nnText(p.title).trim(),[title,from]=p.from!=null?[t,nnText(p.from).trim()]:t.split(/\s+-\s+/);const nn=p.notes!=null?{notes:p.notes,count:p.count}:nnParse(p.html);return{title:(title||t).slice(0,60),from:(from||"").slice(0,60),site:p.src||"noobnotes.net",link:p.link,notes:nn.notes,count:nn.count}}).filter(h=>h.count>=8);
+  webHits=(j.posts||[]).map(p=>{const t=nnText(p.title).trim(),[title,from]=p.from!=null?[t,nnText(p.from).trim()]:t.split(/\s+-\s+/);const nn=p.notes!=null?{notes:p.notes,count:p.count}:nnParse(p.html);return{title:(title||t).slice(0,60),from:(from||"").slice(0,60),site:p.src||"noobnotes.net",link:p.link,notes:nn.notes,count:nn.count,score:p.score!=null?p.score:1,q:noteQuality(nn.notes,t+" "+(p.from||""))}}).filter(h=>h.count>=8);
+  // Bäst matchande titel först, och bland lika bra titlar den version som har bäst toner.
+  webHits.sort((a,b)=>Math.round(b.score*10)-Math.round(a.score*10)||b.q-a.q);
   if(!webHits.length)return card(`<h2>Hittade inga toner</h2><p>Det fanns inga pianotoner till “${esc(q)}” på noobnotes.net, pianoletternotes eller tuneonmusic. Testa låtens engelska namn, eller be Claude i projektet att leta på fler sajter.</p><div class="row">${sampler?`<button class="go" data-a="ai" data-q="${esc(q)}">Be Claude föreslå toner</button>`:""}<button data-a="own">Skriv egna toner</button><button data-a="close">Stäng</button></div>`);
-  card(`<h2>Hittade på nätet</h2><p>Välj en låt. Tonerna kommer från olika pianosajter och rytmen är förenklad.</p><div class="row" style="flex-direction:column;align-items:stretch">${webHits.slice(0,8).map((h,i)=>`<button ${i?"":'class="go" '}data-a="web" data-i="${i}">${esc(h.title)}${h.from?` <small style="opacity:.7">· ${esc(h.from)}</small>`:""} <small style="opacity:.5">· ${esc(h.site)}</small></button>`).join("")}<button data-a="close">Stäng</button></div>`);
+  card(`<h2>Hittade på nätet</h2><p>Välj en låt. Den med stjärna har de bästa tonerna (rytm, lagom hopp och omfång). Tonerna kommer från olika pianosajter och rytmen är förenklad.</p><div class="row" style="flex-direction:column;align-items:stretch">${webHits.slice(0,8).map((h,i)=>`<button ${i?"":'class="go" '}data-a="web" data-i="${i}">${i===0&&webHits.length>1?"⭐ ":""}${esc(h.title)}${h.from?` <small style="opacity:.7">· ${esc(h.from)}</small>`:""} <small style="opacity:.5">· ${esc(h.site)}${i===0&&webHits.length>1?" · bäst noter":""}</small></button>`).join("")}<button data-a="close">Stäng</button></div>`);
  }catch(e){card(`<h2>Sökningen fungerade inte</h2><p>Det gick inte att nå söktjänsten just nu. Kontrollera att iPaden har internet och försök igen.</p><div class="row"><button class="go" data-a="websearch" data-q="${esc(q)}">Försök igen</button><button data-a="close">Stäng</button></div>`)}
 }
 function webPick(i){const h=webHits[i];if(!h)return;const id="w_"+norm(h.title+" "+h.from+" "+h.site).replace(/[^a-z0-9]/g,"").slice(0,40);
