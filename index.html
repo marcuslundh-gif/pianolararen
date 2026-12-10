@@ -620,7 +620,7 @@ $("find").addEventListener("submit",e=>{e.preventDefault();audio();const q=$("q"
 
 let sampler=null,dict=null;
 /* ===== Webbsök (via egen Cloudflare-server mot noobnotes.net) ===== */
-const WEB_URL=LS.get("weburl","")||"";
+const WEB_URL=LS.get("weburl","")||"https://peacefulpiano-sok.peacefulpiano.workers.dev";
 let webHits=[];
 function nnText(html){const t=document.createElement("textarea");t.innerHTML=String(html||"").replace(/<br\s*\/?>/gi,"\n").replace(/<\/p>/gi,"\n").replace(/<!--[\s\S]*?-->/g,"").replace(/<[^>]+>/g,"");return t.value.replace(/\u00a0/g," ").replace(/[\u2010-\u2015]/g,"-")}
 const NN_OCT={"_":2,".":3,"":4,"^":5,"*":6},NN_G=/^[._^*]?[A-G][#b]?(?:-+[._^*]?[A-G][#b]?)*$/,NN_T=/([._^*]?)([A-G])([#b]?)/g;

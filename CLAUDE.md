@@ -6,7 +6,7 @@ Pianoapp för iPad (liggande) för två barn, 9 och 12 år, som spelar på en Ya
 - App: `index.html` (en enda fil). Live: https://marcuslundh-gif.github.io/pianolararen/
 - Claude-artefakt (ägs av Marcus): https://claude.ai/artifact/ENCiRweHyRG6tYKk9NaRoc (slug 6c3ca415-54f0-46ad-8850-195e525e2727). Publicera om med samma slug och håll den i synk med repot.
 - Råtoner: `raw/*.txt` (noobnotes-format: `_`=oktav 2, `.`=3, ingen=4, `^`=5, `*`=6). Filnamnet styr kategorin. Konverteras till SONGS med `raw/conv.py`.
-- Låtsöksserver: `worker/` (Cloudflare Worker, proxar noobnotes.net wp-json med CORS). Appen läser adressen från `WEB_URL` (localStorage `pl_weburl`). Ej driftsatt än 2026-12-10.
+- Låtsöksserver: `worker/` (Cloudflare Worker, proxar noobnotes.net wp-json med CORS). Driftsatt 2026-12-10 på https://peacefulpiano-sok.peacefulpiano.workers.dev (Cloudflare-konto 5a61569a59a700526ae8e593130b7fe9, `npx wrangler deploy` i `worker/`). Adressen är standard för `WEB_URL` i appen; localStorage `pl_weburl` kan skriva över den.
 
 ## Regler
 - Kör `node --check` på skriptdelen efter varje ändring. Två trasiga releaser berodde på syntaxfel.
