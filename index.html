@@ -35,6 +35,10 @@ button svg{width:22px;height:22px}
 .cats::-webkit-scrollbar{display:none}
 .cat{flex:none;min-height:36px;border-radius:10px;font-size:14px;padding:0 12px;background:transparent;border-color:transparent;color:var(--dim)}
 .cat small{font-weight:700;opacity:.7}
+.starb{min-width:48px;min-height:48px;padding:0;border-radius:50%;background:transparent;border-color:var(--line)}
+.starb svg{width:28px;height:28px;fill:none;stroke:var(--dim);stroke-width:1.8;stroke-linejoin:round}
+.starb.on svg{fill:#ffcf4a;stroke:#ffcf4a}
+.fs{font-style:normal;color:#ffcf4a;margin-right:4px}
 .cat.sel{background:var(--panel);border-color:var(--line);color:var(--ink)}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .chips::-webkit-scrollbar{display:none}
@@ -133,6 +137,7 @@ button.big{font-size:18px;min-height:50px;padding:0 18px}
  <div class="chips" id="chips"></div>
  <div class="stage">
   <div class="info">
+   <button id="star" class="starb" title="Stjärnmarkera låten" aria-label="Stjärnmarkera låten" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg></button>
    <div><div class="title" id="title">Välj en låt</div><div class="sub" id="sub">Tryck på en låt ovanför</div></div>
    <div class="hear" id="hear"></div>
    <div class="say" id="say"></div>
@@ -226,6 +231,21 @@ const SONGS=[
   notes:"E4 D4 C4 D4 E4 E4 E4:2 | D4 D4 D4:2 E4 G4 G4:2 | E4 D4 C4 D4 E4 E4 E4 E4 | D4 D4 E4 D4 C4:4"},
  {id:"jaws",title:"Hajen",from:"Jaws",keys:["jaws","hajen","haj"],tempo:90,
   notes:"E3:2 F3:2 E3:2 F3:2 | E3 F3 E3 F3 E3:0.5 F3:0.5 E3:0.5 F3:0.5 E3:0.5 F3:0.5 E3:0.5 F3:0.5"},
+ {"id": "snowman", "title": "Vill du inte bygga en snögubbe?", "from": "Frost", "cat": "film", "keys": ["do you want to build a snowman", "snowman", "bygga en snögubbe", "snögubbe"], "tempo": 100, "notes": "D#4 D#4 D#4 Bb3 D#4 G4 F4 G4:2 | D#4 D#4 Bb3 D#4 G4 F4:2 | D#4 D#4:0.5 Bb3:0.5 D#4 G4 G#4:0.5 G4:0.5 D#4:2 | Bb3 G#4 G4 D#4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "howfar", "title": "How Far I'll Go", "from": "Vaiana (Moana)", "cat": "film", "keys": ["how far ill go", "how far i'll go", "vaiana", "moana"], "tempo": 100, "notes": "D4 E4 F#4 D4 E4:2 | F#4 D4 E4 F#4:2 | D4 A4 E4:2 | C#4 A4:0.5 B4:0.5 F#4:0.5 E4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "weknowtheway", "title": "We Know the Way", "from": "Vaiana (Moana)", "cat": "film", "keys": ["we know the way"], "tempo": 100, "notes": "D5:0.5 D5:0.5 E5:0.5 F#5:2 | E5 E5 C#5 C#5 A4 A4:2 | B4 B4 C#5 D5:0.5 C#5:2 | B4 A4 E4 F#5 E5:0.5 C#5:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "rememberme", "title": "Remember Me", "from": "Coco", "cat": "film", "keys": ["remember me", "coco"], "tempo": 100, "notes": "A4 B4 G4 D4:2 | D4 B3 C4 G4 G4 A4 A4:2 | B4 B4 A4 D4:2 | B4 C5 B4 B4 A4 A4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "partofyourworld", "title": "Part of Your World", "from": "Den lilla sjöjungfrun", "cat": "film", "keys": ["part of your world", "lilla sjöjungfrun", "ariel"], "tempo": 100, "notes": "E4 F4 G4 A4 F4 G4 A4 A4:2 | F4 G4 A4 C5 Bb4 Bb4 A4 C5 Bb4:2 | Bb4:0.5 A4:0.5 F4:0.5 C4 Bb4 A4 F4 C4:2 | C4 F4 E4 F4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "wholenewworld", "title": "A Whole New World", "from": "Aladdin", "cat": "film", "keys": ["a whole new world", "aladdin"], "tempo": 100, "notes": "B4 C5 E5 D5:2 | B4 C5 E5:0.5 D5:0.5 A4:0.5 C5 B4 B4:2 | B4:0.5 C5:0.5 D5 F#5 E5 D5:2 | B4 F#5 G5 D5:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "makeaman", "title": "I'll Make a Man Out of You", "from": "Mulan", "cat": "film", "keys": ["make a man out of you", "mulan", "be a man"], "tempo": 100, "notes": "E4 F#4 G4:2 | G4 G4 G4 A4 F#4 D4 C5 B4 A4:0.5 G4:2 | E4 F#4 G4:2 | G4 G4 G4 A4 F#4 D4 C5 B4:0.5 A4:0.5 G4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "princeali", "title": "Prince Ali", "from": "Aladdin", "cat": "film", "keys": ["prince ali"], "tempo": 100, "notes": "A4 A4:0.5 A5:0.5 G5:0.5 A5:0.5 G5:0.5 F5:2 | E5:0.5 F5:0.5 E5:0.5 D5:0.5 A4:2 | G#4:0.5 A4:0.5 D5:0.5 C5 D5 C5:0.5 Bb4:2 | A4 Bb4 A4 G4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "milliondreams", "title": "A Million Dreams", "from": "The Greatest Showman", "cat": "film", "keys": ["a million dreams", "million dreams", "greatest showman"], "tempo": 100, "notes": "D5 D5:0.5 G5:0.5 G5 A5 A5 B5 B5:2 | D5 D5:0.5 F#5:0.5 F#5:0.5 G5:0.5 G5 G5:0.5 A5:0.5 A5:2 | G5 C6:0.5 B5:0.5 B5:0.5 A5:2 | A5 A5:0.5 G5:0.5 G5 A5:0.5 G5:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "thisisme", "title": "This Is Me", "from": "The Greatest Showman", "cat": "film", "keys": ["this is me"], "tempo": 100, "notes": "D4 A4 F#4 D4 A4 F#4:2 | D4 A4 F#4 F#4 F#4 E4 E4:2 | D4 D4 D4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "rewritestars", "title": "Rewrite the Stars", "from": "The Greatest Showman", "cat": "film", "keys": ["rewrite the stars"], "tempo": 100, "notes": "Bb4 C5 Bb4 Bb5:0.5 A5:0.5 F5 D#5:2 | Bb4 C5 Bb4 G5 F5 Bb4 C5:2 | Bb4:0.5 C5:0.5 Bb4 Bb5 A5 F5:0.5 D#5:2 | Bb4 C5 Bb4 F5 Bb4 Bb4 F5 Bb4 C5:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "immortals", "title": "Immortals", "from": "Big Hero 6", "cat": "film", "keys": ["immortals", "big hero 6", "fall out boy"], "tempo": 100, "notes": "C#4 A4 A4 A4 A4:0.5 A4:0.5 F#4:0.5 F#4:2 | A4:0.5 A4:0.5 F#4:0.5 F#4:2 | F#4:0.5 B4:0.5 A4:0.5 F#4:0.5 C#5:0.5 B4:0.5 A4:0.5 F#4:0.5 A4:2 | F#4:0.5 A4:0.5 F#4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "pokemon", "title": "Pokémon-temat", "from": "Pokémon", "cat": "film", "keys": ["pokemon", "pokémon", "gotta catch em all"], "tempo": 100, "notes": "A4:0.5 C5:0.5 D5:2 | A4:0.5 A4:0.5 C5 D5 D5:0.5 C5:2 | C5 C5 D5 D5:0.5 C5:2 | C5 D5 E5 F5 E5:0.5 D5:0.5 C5:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "addams", "title": "Familjen Addams", "from": "The Addams Family", "cat": "film", "keys": ["addams family", "addams", "familjen addams", "wednesday"], "tempo": 100, "notes": "F4 Bb4:0.5 D5:0.5 Bb4 G4 E4:0.5 C5:2 | G#4:0.5 A4:0.5 C5:0.5 A4:0.5 F4 D4:0.5 Bb4:2 | F4 Bb4 D5:0.5 Bb4:0.5 G4:0.5 E4:0.5 C5:2 | Bb4 A4 F4 G4:0.5 A4:0.5 Bb4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "pureimagination", "title": "Pure Imagination", "from": "Kalle och chokladfabriken", "cat": "film", "keys": ["pure imagination", "willy wonka", "chokladfabriken", "wonka"], "tempo": 100, "notes": "C4 D#4 Bb4 C4 D#4 Bb4:2 | C4 D#4 D5 D#5 D5 D#5:0.5 D5:0.5 D#5:0.5 D5:0.5 Bb4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
  {"id": "alliwant", "title": "All I Want for Christmas Is You", "from": "Mariah Carey", "cat": "jul", "keys": ["all i want for christmas", "mariah carey", "mariah", "all i want"], "tempo": 100, "notes": "G3 B3 D4 F#4 G4 F#4 E4 D4:2 | A4 G4 G4 F#4 G4 F#4 E4:0.5 D4:2 | C4 E4 G4 A4:0.5 Bb4:0.5 A4 G4:0.5 E4:2 | C4 D#4 G4 A4 Bb4 A4 F4:0.5 D#4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
  {"id": "rudolph", "title": "Rudolph med röda mulen", "from": "Rudolph the Red-Nosed Reindeer", "cat": "jul", "keys": ["rudolph", "rudolf", "red nosed reindeer", "röda mulen"], "tempo": 100, "notes": "G4 A4 G4 E4 C5 A4 G4:2 | G4 A4 G4:0.5 A4:0.5 G4:0.5 C5:0.5 B4:2 | F4 G4 F4 D4:0.5 B4:0.5 A4 G4:2 | G4 A4 G4:0.5 A4:0.5 G4 A4 E4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
  {"id": "letitsnow", "title": "Let It Snow", "from": "Julsång", "cat": "jul", "keys": ["let it snow", "snow"], "tempo": 100, "notes": "C4 C4 C5:0.5 C5:0.5 Bb4:0.5 A4:0.5 G4 F4 C4:2 | G4 F4 G4 F4 G4 F4:0.5 E4:0.5 C4:2 | D4 D5 D5 C5 Bb4 A4 G4:2 | E5 D5 C5 C5 Bb4 A4 A4 G4 F4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
@@ -294,8 +314,23 @@ const SONGS=[
  {"id": "someoneyouloved", "title": "Someone You Loved", "from": "Lewis Capaldi", "cat": "pop", "keys": ["someone you loved", "lewis capaldi"], "tempo": 100, "notes": "Db4 Db4 F4 Gb4 F4 Db4:2 | Db4 Db4 F4 Gb4 F4 Ab4:2", "src": "Toner från pianokeyboardnotes.com. Rytmen är förenklad."},
  {"id": "blindinglights", "title": "Blinding Lights", "from": "The Weeknd", "cat": "pop", "keys": ["blinding lights", "the weeknd", "weeknd"], "tempo": 100, "notes": "Bb5 Eb5 F5:2 | G5 F5 Eb5 Eb5 C5 Eb5:2", "src": "Toner från pianokeyboardnotes.com. Rytmen är förenklad."},
  {"id": "letitgo", "title": "Let It Go", "from": "Frost", "cat": "pop", "keys": ["let it go", "frost", "frozen", "elsa"], "tempo": 100, "notes": "F5 G5 G#5 D#5 D#5 A#5:2 | F5 G5 G#5 D#5 C6 A#5:2 | F5 G5 G#5 F5 C6 A#5:2", "src": "Toner från pianokeyboardnotes.com. Rytmen är förenklad."},
- {"id": "badguy", "title": "Bad Guy", "from": "Billie Eilish", "cat": "pop", "keys": ["bad guy", "billie eilish"], "tempo": 100, "notes": "Bb3 Bb3 C4 C4 G3:2 | C4 Bb3 A3 G3 G3:2", "src": "Toner från pianokeyboardnotes.com. Rytmen är förenklad."}
-
+ {"id": "badguy", "title": "Bad Guy", "from": "Billie Eilish", "cat": "pop", "keys": ["bad guy", "billie eilish"], "tempo": 100, "notes": "Bb3 Bb3 C4 C4 G3:2 | C4 Bb3 A3 G3 G3:2", "src": "Toner från pianokeyboardnotes.com. Rytmen är förenklad."},
+ {"id": "shotgun", "title": "Shotgun", "from": "George Ezra", "cat": "pop", "keys": ["shotgun", "george ezra"], "tempo": 100, "notes": "G4 A4 G4:0.5 D4:0.5 F4 F4:2 | G4 A4 G4 D4 F4 F4:2 | G4 A4 G4 D4 F4 F4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "sugar", "title": "Sugar", "from": "Maroon 5", "cat": "pop", "keys": ["sugar", "maroon 5"], "tempo": 100, "notes": "D4 D5:0.5 B4:2 | D5 B4:2 | F#4 F#4 F5:2 | E5 E5 D5 D5 E5 D5:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "marryyou", "title": "Marry You", "from": "Bruno Mars", "cat": "pop", "keys": ["marry you"], "tempo": 100, "notes": "D4 F4 F4 F4 F4 G4 F4 F4:2 | D4 F4 F4 F4:0.5 F4:0.5 G4:0.5 F4:0.5 F4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "justthewayyouare", "title": "Just the Way You Are", "from": "Bruno Mars", "cat": "pop", "keys": ["just the way you are", "bruno mars"], "tempo": 100, "notes": "C5 C5 F5 G5 A5:2 | C5 F5 G5 A5 G5 F5 G5 F5:2 | C5 F5 G5:0.5 A5:0.5 G5:2 | Bb5 A5 F5 G5 F5:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "girlslikeyou", "title": "Girls Like You", "from": "Maroon 5", "cat": "pop", "keys": ["girls like you"], "tempo": 100, "notes": "C5 C5 D5 E5:2 | C5 C5:0.5 C5:0.5 C5 B4 C5 D5:2 | D5 A4 A4 A4 A4 C5 D5:2 | A4 A4 A4 A4 C5 D5 D5 C5:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "thriller", "title": "Thriller", "from": "Michael Jackson", "cat": "pop", "keys": ["thriller"], "tempo": 100, "notes": "G#4 B4 G#4 C#5:0.5 B4:2 | B4 Bb4 G#4:2 | G#4 G#4 F#4 F#4:0.5 E4:2 | E4 C#4 E4 F#4 G#4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "beatit", "title": "Beat It", "from": "Michael Jackson", "cat": "pop", "keys": ["beat it"], "tempo": 100, "notes": "G#4 F#4 D#4 Bb4 Bb4:2 | D#4 F4 C#4 G#4 F4:2 | G#4 F#4 D#4 Bb4 Bb4:2 | D#4 F4 C#4 F#4 F#4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "uptowngirl", "title": "Uptown Girl", "from": "Billy Joel", "cat": "pop", "keys": ["uptown girl", "billy joel"], "tempo": 100, "notes": "F5:0.5 F5:0.5 F5:2 | E5 F5 G5:0.5 F5:0.5 E5 D5 D5:0.5 C5:0.5 C5:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "wakemeup", "title": "Wake Me Up Before You Go-Go", "from": "Wham!", "cat": "pop", "keys": ["wake me up before you go go", "wake me up", "go go"], "tempo": 100, "notes": "E5 G5 A5 E5:0.5 G4:0.5 A5 E5:0.5 C5:2 | C5 D5 E5 F5:0.5 E5:0.5 D5:0.5 C5:2 | E5 G5 E5:0.5 C5:2 | E5 G5 A5 E5:0.5 G5:0.5 A5 E5:0.5 C5:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "egyptian", "title": "Walk Like an Egyptian", "from": "The Bangles", "cat": "pop", "keys": ["walk like an egyptian", "egyptian"], "tempo": 100, "notes": "Bb4 G#4 Bb4:0.5 G#4:0.5 Bb4 C5:2 | Bb4 G#4 C5 G#4:2 | Bb4 G#4:0.5 F4:0.5 G#4 Bb4:2 | F4 F4 C4 D#4:0.5 F4:0.5 C4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "breakfree", "title": "I Want to Break Free", "from": "Queen", "cat": "pop", "keys": ["i want to break free", "break free"], "tempo": 100, "notes": "D4 G4 G4 A4 A4:0.5 B4:2 | D4 G4 G4 C5 B4:2 | D4 G4 G4 A4 C5 B4 C5 B4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "girlsfun", "title": "Girls Just Want to Have Fun", "from": "Cyndi Lauper", "cat": "pop", "keys": ["girls just want to have fun", "cyndi lauper"], "tempo": 100, "notes": "D5 D5 D5 D5:0.5 D5:0.5 D5:0.5 C5:0.5 B4:0.5 A4:0.5 G4:0.5 A4:0.5 B4:2 | D5 D5:0.5 C5:0.5 B4:0.5 A4:0.5 G4:0.5 A4:0.5 B4:2 | E5 D5 D5 C5 C5 B4 A4:0.5 B4:2 | B4 A4 A4 G4 F#4 G4:0.5 C4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "photograph", "title": "Photograph", "from": "Ed Sheeran", "cat": "pop", "keys": ["photograph"], "tempo": 100, "notes": "E4 E4 F#4 G#4 B4 G#4:0.5 G#4:2 | G#4:0.5 G#4:0.5 G#4 A4:0.5 G#4:0.5 F#4 E4 G#4 F#4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "wolves", "title": "Wolves", "from": "Selena Gomez & Marshmello", "cat": "pop", "keys": ["wolves", "selena gomez", "marshmello"], "tempo": 100, "notes": "F#4 A4 B4 B4 B4 A4 B4 A4:2 | A4 A4 E4 E4 E4 D4 E4:2 | A4 E4 D4 E4:0.5 F#4:0.5 A4 E4 D4 E4:0.5 F#4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "chandelier", "title": "Chandelier", "from": "Sia", "cat": "pop", "keys": ["chandelier"], "tempo": 100, "notes": "C#5 Bb4:0.5 C#5:0.5 C5 Bb4 G#4 F4:0.5 F#4:0.5 G#4:0.5 C#5:2 | Bb4 Bb4 Bb4:0.5 C5:0.5 C#5:0.5 F#5:0.5 F5:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."},
+ {"id": "skyfall", "title": "Skyfall", "from": "Adele", "cat": "pop", "keys": ["skyfall", "james bond", "bond"], "tempo": 100, "notes": "E4 E4 E4 B4:2 | E4 E4 E4:0.5 C5:2 | E4 E4 E4 E5:0.5 C5:0.5 A4:2 | A4 G4 A4 G4:0.5 G4:0.5 A4:2", "src": "Toner från noobnotes.net. Rytmen är förenklad."}
 ];
 
 /* ===== Hjälpare ===== */
@@ -346,14 +381,15 @@ const best=LS.get("best",{});
 /* ===== Låtknappar ===== */
 const CATMAP={lstheme:"film",tetris:"film",blinka:"barn",ode:"klassiskt",jingle:"jul",noak:"barn",countdown:"pop",pirate:"film",hedwig:"film",megalovania:"film",starwars:"film",imperial:"film",got:"film",furelise:"klassiskt",seven:"pop",smoke:"pop",nokia:"klassiskt",birthday:"barn",wewish:"jul",stillanatt:"jul",mary:"barn",jaws:"film"};
 SONGS.forEach(s=>{s.cat=s.cat||CATMAP[s.id]||"pop"});
-const CATS=[["jul","Jul"],["pop","Pop"],["film","Film & spel"],["klassiskt","Klassiskt"],["barn","Barnlåtar"],["alla","Alla"]];
+let favs=new Set(LS.get("fav",[]));
+const CATS=[["fav","Stjärnmarkerade"],["jul","Jul"],["pop","Pop"],["film","Film & spel"],["klassiskt","Klassiskt"],["barn","Barnlåtar"],["alla","Alla"]];
 let cat=LS.get("cat","jul");if(!CATS.some(c=>c[0]===cat))cat="jul";
-const inCat=s=>cat==="alla"||s.cat===cat;
-function cats(){$("cats").innerHTML=CATS.map(([k,l])=>`<button class="cat${k===cat?" sel":""}" data-c="${k}">${l} <small>${k==="alla"?SONGS.length:SONGS.filter(s=>s.cat===k).length}</small></button>`).join("")}
+const inCat=s=>cat==="alla"||(cat==="fav"?favs.has(s.id):s.cat===cat);
+function cats(){$("cats").innerHTML=CATS.map(([k,l])=>`<button class="cat${k===cat?" sel":""}" data-c="${k}">${l} <small>${k==="alla"?SONGS.length:SONGS.filter(s=>k==="fav"?favs.has(s.id):s.cat===k).length}</small></button>`).join("")}
 $("cats").addEventListener("click",e=>{const b=e.target.closest(".cat");if(!b)return;cat=b.dataset.c;LS.set("cat",cat);cats();chips();$("chips").scrollLeft=0});
 function slump(){audio();const list=SONGS.filter(s=>inCat(s)&&(!song||s.id!==song.id));const s=list[Math.floor(Math.random()*list.length)];if(!s)return;toast("Slumpen valde: "+s.title);load(s);setTimeout(()=>{const c=document.querySelector('.chip.sel');c&&c.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})},50)}
 function chips(){
- $("chips").innerHTML=SONGS.filter(inCat).map(s=>`<button class="chip${song&&song.id===s.id?" sel":""}" data-id="${s.id}">${esc(s.title)}${best[s.id]?`<small>${"★".repeat(best[s.id])}</small>`:""}</button>`).join("")+
+ $("chips").innerHTML=SONGS.filter(inCat).map(s=>`<button class="chip${song&&song.id===s.id?" sel":""}" data-id="${s.id}">${favs.has(s.id)?'<i class="fs">★</i>':""}${esc(s.title)}${best[s.id]?`<small>${"★".repeat(best[s.id])}</small>`:""}</button>`).join("")+
   `<button class="chip" data-id="_own">+ Egna toner</button>`;
 }
 $("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;audio();if(b.dataset.id==="_own")return ownDialog("");load(SONGS.find(s=>s.id===b.dataset.id))});
@@ -430,8 +466,10 @@ function load(s,isOwn){
  chips();mark();
  if(p.bad.length)toast("Hoppade över: "+p.bad.slice(0,5).join(" "));
  else if(s.src)toast(s.src);
- mode="idle";listen();
+ setStar();mode="idle";listen();
 }
+function setStar(){const b=$("star");b.hidden=!song||!song.id;const on=!!song&&favs.has(song.id);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);b.title=on?"Ta bort stjärnan":"Stjärnmarkera låten"}
+$("star").onclick=()=>{if(!song||!song.id)return;if(favs.has(song.id)){favs.delete(song.id);toast("Borttagen från Stjärnmarkerade")}else{favs.add(song.id);toast("Sparad i Stjärnmarkerade")}LS.set("fav",[...favs]);setStar();cats();chips()};
 function input(m,via){
  if(!song||mode!=="play"||cur>=N.length)return;
  const want=N[cur].m;
@@ -547,7 +585,7 @@ $("snd").onclick=()=>{sound=!sound;LS.set("snd",sound);setSnd();audio()};
 let mic=null,an=null,buf=null,micT=null,sens=LS.get("sens",6),floor=.002;
 const MS=document.createElement("div");MS.className="mpanel";
 MS.innerHTML=`<div class="meter"><i id="lvl"></i><s id="thr"></s></div><div class="heard" id="heard">–</div><label class="sens">Känslighet <input type="range" id="sens" min="1" max="10" step="1" value="${sens}"></label>`;
-function thr(){return Math.max(floor*2.5,.03*Math.pow(.62,sens-1))}
+function thr(){return Math.max(floor*(1.2+.1*(10-sens)),.008*Math.pow(.6,sens-1))}
 function yin(sr){
  an.getFloatTimeDomainData(buf);const n=buf.length,W=n>>1;let rms=0;for(let i=0;i<n;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/n);
  const maxT=Math.min(W-2,Math.floor(sr/55)),d=new Float32Array(maxT+2);
@@ -561,24 +599,38 @@ function yin(sr){
 }
 /* hur tydligt finns målets tonhöjd (i någon oktav) i ljudet? lägre = tydligare */
 function targetFit(r,sr,m){let best=1;for(const o of [-12,0,12,24]){const t=Math.round(sr/(440*2**((m+o-69)/12)));if(t>=r.minT&&t<=r.maxT){best=Math.min(best,r.d[t],r.d[t-1],r.d[t+1])}}return best}
-let stab=-1,stabN=0,armed=true,last=-1,lowSince=1e9,tHit=0;
+let stab=-1,stabN=0,armed=true,last=-1,lowSince=1e9,tHit=0,lastFire=0;
+let gMin=1e9,gWant=-1,hann=null;
+function gz(f,sr){const w=2*Math.PI*f/sr,k=2*Math.cos(w);let s1=0,s2=0;for(let i=0;i<buf.length;i++){const s0=buf[i]*hann[i]+k*s1-s2;s2=s1;s1=s0}return s1*s1+s2*s2-k*s1*s2}
+/* styrka vid målets ton (bästa oktav) och kontrast mot halvtonerna intill */
+function goal(sr,m){if(!hann||hann.length!==buf.length){hann=new Float32Array(buf.length);for(let i=0;i<buf.length;i++)hann[i]=.5-.5*Math.cos(2*Math.PI*i/(buf.length-1))}
+ if(m!==gWant){gWant=m;gMin=1e9}
+ let E=0;for(let i=0;i<buf.length;i++){const v=buf[i]*hann[i];E+=v*v}E=E*buf.length/3+1e-15;
+ let best={p:0,c:0,fr:0};for(const o of [-12,0,12]){const f=440*2**((m+o-69)/12);if(f<60||f>2000)continue;
+  const p=gz(f,sr),n=(gz(f*0.9439,sr)+gz(f*1.0595,sr))/2+1e-15,c=p/n,fr=p/E;if(fr>best.fr)best={p,c,fr}}
+ return best}
+const pcEq=(a,b)=>((a-b)%12+12)%12===0;
 function micLoop(){
- const now=performance.now(),r=yin(ac.sampleRate),T=thr();
+ const now=performance.now(),sr=ac.sampleRate,r=yin(sr),T=thr();
  $("lvl").style.width=Math.min(100,Math.sqrt(r.rms/0.15)*100)+"%";$("thr").style.left=Math.min(100,Math.sqrt(T/0.15)*100)+"%";
- if(r.rms<T*1.2)floor=floor*.98+r.rms*.02;
- if(now<micMuteUntil){lowSince=Math.min(lowSince,r.rms);return}
- if(r.rms<T){armed=true;stabN=0;tHit=0;lowSince=Math.min(lowSince,r.rms);return}
- if(r.rms>lowSince*1.5+T*.3)armed=true; /* nytt anslag (även samma ton igen) */
- lowSince=Math.min(lowSince*1.02+.0005,r.rms);
+ /* brusgolv: följer bara ljud utan tonhöjd (brus), aldrig själva tonerna */
+ if(r.f<0||r.q>.4){floor=r.rms<floor?floor*.9+r.rms*.1:floor+(r.rms-floor)*.01}
+ if(now<micMuteUntil){gMin=1e9;lowSince=Math.min(lowSince,r.rms);return}
+ /* 1) rätt ton: tydlig topp vid målets frekvens (någon oktav) som just ökat. Ingen volymgräns, så mjuka anslag räknas. */
+ if(song&&mode==="play"&&cur<N.length){
+  const want=N[cur].m,g=goal(sr,want),frMin=.02+(10-sens)*.006; /* andel av ljudet vid måltonen; känslighet 10 => 2 %, 1 => 7 % */
+  if(g.fr>frMin&&g.c>4&&g.p>gMin*2){tHit++}else tHit=0;
+  gMin=Math.min(gMin*1.15+1e-12,g.p);
+  if(tHit>=2&&now-lastFire>120){last=want;lastFire=now;tHit=0;gMin=g.p;armed=false;$("heard").textContent="Rätt: "+nm(want);return input(want,"mic")}
+ }
+ /* 2) fel ton: bara vid tydlig tonhöjd över bruset */
+ if(r.rms<T){armed=true;stabN=0;lowSince=Math.min(lowSince,r.rms);return}
+ if(r.rms>lowSince*1.25+T*.15)armed=true;
+ lowSince=Math.min(lowSince*1.03+.0002,r.rms);
  const m=r.f>0?Math.round(69+12*Math.log2(r.f/440)):-1;
  if(m>0)$("heard").textContent=nm(m)+" · "+Math.round(r.f)+" Hz";
- if(song&&cur<N.length&&!demoT){
-  const want=N[cur].m,fit=targetFit(r,ac.sampleRate,want);
-  tHit=fit<.3?tHit+1:0;
-  if(armed&&tHit>=2){armed=false;last=want;lowSince=r.rms;tHit=0;$("heard").textContent="Rätt: "+nm(want);return input(want,"mic")}
- }
  if(m<0)return;if(m===stab)stabN++;else{stab=m;stabN=1}
- if(stabN>=4&&armed&&r.q<.15){armed=false;last=m;lowSince=r.rms;input(m,"mic")}
+ if(stabN>=4&&armed&&r.q<.15&&!(last>=0&&pcEq(m,last))){armed=false;last=m;lastFire=now;lowSince=r.rms;input(m,"mic")}
 }
 async function micOn(quiet){
  try{
