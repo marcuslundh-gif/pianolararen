@@ -1,0 +1,10 @@
+{
+ "name": "Peacefulpiano",
+ "short_name": "Peacefulpiano",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "orientation": "landscape",
+ "background_color": "#1b1530",
+ "theme_color": "#1b1530"
+}
