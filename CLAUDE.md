@@ -6,7 +6,7 @@ Pianoapp för iPad (liggande) för två barn, 9 och 12 år, som spelar på en Ya
 - App: `index.html` (en enda fil). Live: https://marcuslundh-gif.github.io/pianolararen/
 - Claude-artefakt (ägs av Marcus): https://claude.ai/artifact/ENCiRweHyRG6tYKk9NaRoc (slug 6c3ca415-54f0-46ad-8850-195e525e2727). Publicera om med samma slug och håll den i synk med repot.
 - Råtoner: `raw/*.txt` (noobnotes-format: `_`=oktav 2, `.`=3, ingen=4, `^`=5, `*`=6). Filnamnet styr kategorin. Konverteras till SONGS med `raw/conv.py`.
-- Låtsöksserver: `worker/` (Cloudflare Worker, proxar noobnotes.net wp-json med CORS). Driftsatt 2026-12-10 på https://peacefulpiano-sok.peacefulpiano.workers.dev (Cloudflare-konto 5a61569a59a700526ae8e593130b7fe9, `npx wrangler deploy` i `worker/`). Adressen är standard för `WEB_URL` i appen; localStorage `pl_weburl` kan skriva över den.
+- Låtsöksserver: `worker/` (Cloudflare Worker med CORS). Söker samtidigt på noobnotes.net (html, tolkas i appen), pianoletternotes.blogspot.com (Blogger-flöde, RH-tabulatur, versal = höjd med #) och tuneonmusic.com (låtlista + "Virtual piano keys"); de två sista tolkas i servern till appens tonformat. Träffarna sorteras efter titelmatchning. Ny källa = ny funktion i `SOURCES`. Driftsatt 2026-12-10 på https://peacefulpiano-sok.peacefulpiano.workers.dev (Cloudflare-konto 5a61569a59a700526ae8e593130b7fe9, `npx wrangler deploy` i `worker/`). Adressen är standard för `WEB_URL` i appen; localStorage `pl_weburl` kan skriva över den.
 
 ## Regler
 - Kör `node --check` på skriptdelen efter varje ändring. Två trasiga releaser berodde på syntaxfel.
