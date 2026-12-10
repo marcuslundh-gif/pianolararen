@@ -1,0 +1,69 @@
+### snowman | Vill du inte bygga en snögubbe? | Frost | do you want to build a snowman,snowman,bygga en snögubbe,snögubbe | noobnotes
+D#   D#   D#  .Bb   D#  G     F - G
+D#      D#   .Bb   D#   G     F
+D# D#-.Bb   D#  G  G#-G-D#
+.Bb       G#   G     D#
+### howfar | How Far I'll Go | Vaiana (Moana) | how far ill go,how far i'll go,vaiana,moana | noobnotes
+D       E     F#    D         E
+F#       D        E     F#
+D    A     E
+C#      A-B     F#-E
+### weknowtheway | We Know the Way | Vaiana (Moana) | we know the way | noobnotes
+^D-^D ^E-^F#
+^E   ^E ^C# ^C#  A   A
+B      B    ^C# ^D-^C#
+B - A - E     ^F#   ^E-^C#
+### rememberme | Remember Me | Coco | remember me,coco | noobnotes
+A - B - G         D
+D            .B    C     G    G      A - A
+B - B - A          D
+B        ^C   B      B      A      A
+### partofyourworld | Part of Your World | Den lilla sjöjungfrun | part of your world,lilla sjöjungfrun,ariel | noobnotes
+E           F         G        A      F        G          A      A
+F           G         A    ^C   Bb  Bb  A  ^C  Bb
+Bb-A-F           C        Bb   A     F      C
+C        F     E         F
+### wholenewworld | A Whole New World | Aladdin | a whole new world,aladdin | noobnotes
+B    ^C      ^E     ^D
+B    ^C    ^E-^D-A    ^C      B     B
+B-^C  ^D  ^F#  ^E  ^D
+B     ^F#   ^G  ^D
+### makeaman | I'll Make a Man Out of You | Mulan | make a man out of you,mulan,be a man | noobnotes
+E    F#  G
+G      G       G     A      F#  D     ^C - B     A-G
+E    F#  G
+G         G    G      A     F# D  ^C      B-A-G
+### princeali | Prince Ali | Aladdin | prince ali | noobnotes
+A       A-^A   ^G-^A-^G   ^F
+^E-^F   ^E-^D-A
+G#-A-^D      ^C      ^D    ^C-Bb
+A          Bb     A      G
+### milliondreams | A Million Dreams | The Greatest Showman | a million dreams,million dreams,greatest showman | noobnotes
+^D    ^D-^G  ^G  ^A ^A ^B ^B
+^D    ^D-^F#  ^F#-^G  ^G  ^G-^A  ^A
+^G  *C-^B  ^B-^A
+^A    ^A-^G  ^G  ^A-^G
+### thisisme | This Is Me | The Greatest Showman | this is me | noobnotes
+D   A    F#    D   A      F#
+D   A    F#   F#    F#    E     E
+D     D    D
+### rewritestars | Rewrite the Stars | The Greatest Showman | rewrite the stars | noobnotes
+Bb   ^C   Bb  ^Bb-^A  ^F  ^D#
+Bb   ^C     Bb     ^G   ^F   Bb  ^C
+Bb-^C       Bb    ^Bb  ^A  ^F-^D#
+Bb    ^C   Bb   ^F  Bb  Bb  ^F    Bb  ^C
+### immortals | Immortals | Big Hero 6 | immortals,big hero 6,fall out boy | noobnotes
+C# A A A A-A-F#-F#
+A-A-F#-F#
+F#-B-A-F#-^C#-B-A-F#-A
+F#-A-F#
+### pokemon | Pokémon-temat | Pokémon | pokemon,pokémon,gotta catch em all | noobnotes
+A-^C-^D
+A-A ^C ^D ^D-^C
+^C ^C ^D ^D-^C
+^C ^D ^E ^F ^E-^D-^C
+### addams | Familjen Addams | The Addams Family | addams family,addams,familjen addams,wednesday | noobnotes
+F              Bb-^D     Bb       G        E-^C
+G#-A-^C-A     F     D-Bb
+F          Bb  ^D-Bb-G   E-^C
+Bb      A - F    G-A-Bb

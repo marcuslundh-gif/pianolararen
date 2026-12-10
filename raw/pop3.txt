@@ -1,0 +1,36 @@
+### lethergo | Let Her Go | Passenger | let her go,passenger | noobnotes
+A          B    A-G      G      E       G        G      G       G - E      G
+A-B      A      G      A       A      G      B      A      G
+A-B        A       G      A       G        E       D     E    D   G
+### staywithme | Stay With Me | Sam Smith | stay with me,sam smith | noobnotes
+^C     ^E      ^G   ^A    ^G   ^E
+^C           ^D     ^C ^E ^C
+^E    ^G     ^A   ^B   ^A   ^G  ^E-^F-^D
+^C  ^C-^D-^C ^E ^C  ^C
+### sevenyears | 7 Years | Lukas Graham | 7 years,seven years,lukas graham | noobnotes
+^G   ^F  ^F  ^D-^F  ^C   Bb
+G    ^D-^F   ^C    Bb
+G      ^C     ^C-^C      ^C        ^C
+^C   ^C   Bb  ^D-^C-Bb
+### baby | Baby | Justin Bieber | baby,justin bieber,bieber | noobnotes
+G-F     G-F    G-F   Bb
+G      G-F     G-F    G-F   ^C
+G       G-F    G-F    G-F   Bb
+### fireflies | Fireflies | Owl City | fireflies,owl city | noobnotes
+G       ^D       ^D   ^C-^D    ^C    G
+G   A     A - G    A-^C-^D
+^E ^D ^C    G     G   G  ^C  ^C-A
+### newrules | New Rules | Dua Lipa | new rules,dua lipa | noobnotes
+A         ^D      ^E   ^D  ^D   ^D
+^C    ^D   ^D   ^D-^D  ^D-^D
+^C           A       ^D    ^D  ^D-^D
+### thousandyears | A Thousand Years | Christina Perri | a thousand years,thousand years | noobnotes
+B   ^D     B      B-^D-B     ^E-^D   A   G
+### rollingdeep | Rolling in the Deep | Adele | rolling in the deep | noobnotes
+G       Bb       G     Bb   G  Bb-^C-Bb
+Bb-G   Bb   G   Bb-^C-^D-Bb
+G      Bb    G    Bb     G-Bb-^C
+^C  ^D    Bb
+### lovefool | Lovefool | The Cardigans | lovefool,cardigans,love me love me | noobnotes
+A       F#     A     F#
+^C#    B     A     G     F#

@@ -1,0 +1,15 @@
+### canon | Kanon i D | Pachelbel | canon,kanon,pachelbel,canon in d | minne
+^F# ^E ^D ^C# B A B ^C#
+^D ^C# B A G F# G E
+### minuet | Menuett i G | Petzold (Bach-boken) | minuet,menuett,minuet in g,bach | minne
+^D G-A-B-^C ^D G G
+^E ^C-^D-^E-^F# ^G G G
+^C ^D-^C-B-A B ^C-B-A-G F# G-A-B-G A
+### turkish | Turkisk marsch | Mozart | turkish march,turkisk marsch,rondo alla turca,mozart | minne
+B-A-G#-A ^C
+^D-^C-B-^C ^E
+^F-^E-^D#-^E ^B-^A-^G#-^A ^B-^A-^G#-^A *C
+### mountainking | I bergakungens sal | Grieg | i bergakungens sal,hall of the mountain king,mountain king,grieg,peer gynt | minne
+B-^C#-^D-^E ^F#-^D ^F#
+^F-^C# ^F ^E-^C ^E
+B-^C#-^D-^E ^F#-^D ^F#-^B ^A-^F#-^D-^F# ^A

@@ -1,0 +1,46 @@
+### radioactive | Radioactive | Imagine Dragons | radioactive | noobnotes
+F#-E-D-E-.B    F#-E-D-E
+.B   A-A-A-G#-G#   G#-G#-G#-F#-F#
+F#-E-D-E-.B    F#-E-D-E
+.B   A-A-A-G#-G#   G#-G#-G#-F#-F#
+### demons | Demons | Imagine Dragons | demons | noobnotes
+D#        D#   Bb     F       F
+D#    D#   Bb     F      F
+D#    D#   ^C     G      F
+D#   D#  G#   G#  G#
+### riptide | Riptide | Vance Joy | riptide,vance joy | noobnotes
+F - F       F - F     G#   D#  D#   D#-C#
+F - F    F-G#   D#   D#   F    F
+F    F - F   G#   D#   C#   C#   C#
+### allofme | All of Me | John Legend | all of me,john legend | noobnotes
+B           ^D  B  ^E
+B           A   G    B
+### lovestory | Love Story | Taylor Swift | love story | noobnotes
+A A F F-F-Bb
+A F F - G G F A F-G
+F G A - G
+F G G F A F G
+### firework | Firework | Katy Perry | firework,katy perry | noobnotes
+E     ^E-^D  ^C#   B   B-A-^C#
+^E      ^D     ^C#      B         B         A        ^C#
+^E         ^D   ^C#-B   B     B      B
+A     A     ^E    ^D-^C#   B    B-B-B
+### halo | Halo | Beyoncé | halo,beyonce | noobnotes
+Bb  Bb  Bb   ^C   ^D-^C  ^D-^C  ^D-^C
+Bb  Bb  Bb   ^C   ^D-^C  ^D-^C  ^D#-^D-^C
+Bb Bb  Bb   ^C   ^D-^C  ^D-^C  ^D-^C
+Bb  Bb  Bb    ^C   ^D-^C  ^D-^C  ^C-Bb
+### titanium | Titanium | David Guetta & Sia | titanium,sia,david guetta | noobnotes
+D        ^D    ^D     ^C     A   A  ^C    ^C
+A  A  A-^F-^E-^D
+D        ^D   ^D     ^C      A   A   ^C   ^C
+A  A  A-^F-^E-^D
+### countonme | Count on Me | Bruno Mars | count on me | noobnotes
+^E    ^E   ^C   ^E   ^G
+^C       B     ^E    ^G
+B     B     A
+### stressedout | Stressed Out | Twenty One Pilots | stressed out,twenty one pilots | noobnotes
+^E       ^E     ^E      ^E     ^C    ^C
+^E   ^E   ^E     B    B-A
+^E        ^E      ^E-^C   ^C    A  ^A   ^G
+G         A     ^A        ^G     ^D-^E

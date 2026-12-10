@@ -1,0 +1,69 @@
+### shotgun | Shotgun | George Ezra | shotgun,george ezra | noobnotes
+G    A   G-D      F - F
+G - A - G          D      F     F
+G - A       G    D    F - F
+### sugar | Sugar | Maroon 5 | sugar,maroon 5 | noobnotes
+D       ^D-B
+^D       B
+F#        F#      ^F
+^E    ^E  ^D  ^D  ^E  ^D
+### marryyou | Marry You | Bruno Mars | marry you | noobnotes
+D   F    F    F - F     G - F     F
+D   F    F     F-F      G-F     F
+### justthewayyouare | Just the Way You Are | Bruno Mars | just the way you are,bruno mars | noobnotes
+^C    ^C  ^F  ^G   ^A
+^C         ^F  ^G   ^A   ^G  ^F   ^G      ^F
+^C        ^F      ^G-^A-^G
+^Bb  ^A   ^F   ^G   ^F
+### girlslikeyou | Girls Like You | Maroon 5 | girls like you | noobnotes
+^C          ^C    ^D  ^E
+^C    ^C-^C   ^C      B     ^C  ^D
+^D     A  -  A        A      A    ^C      ^D
+A    A   A   A   ^C   ^D    ^D    ^C
+### thriller | Thriller | Michael Jackson | thriller | noobnotes
+G#        B    G#  ^C#-B
+B - Bb      G#
+G#    G# - F#    F#-E
+E          C#     E      F#     G#
+### beatit | Beat It | Michael Jackson | beat it | noobnotes
+G#   F#  D#   Bb  Bb
+D#     F   C#    G#  F
+G#   F#  D#   Bb  Bb
+D#    F    C#    F# F#
+### uptowngirl | Uptown Girl | Billy Joel | uptown girl,billy joel | noobnotes
+^F-^F    ^F
+^E      ^F   ^G-^F  ^E ^D   ^D-^C   ^C
+### wakemeup | Wake Me Up Before You Go-Go | Wham! | wake me up before you go go,wake me up,go go | noobnotes
+^E      ^G   ^A   ^E-G   ^A   ^E-^C
+^C        ^D   ^E   ^F-^E  ^D-^C
+^E  ^G   ^E-^C
+^E      ^G  ^A   ^E-^G   ^A  ^E-^C
+### egyptian | Walk Like an Egyptian | The Bangles | walk like an egyptian,egyptian | noobnotes
+Bb      G#     Bb-G#    Bb  ^C
+Bb   G#  ^C G#
+Bb  G#-F   G#   Bb
+F             F    C    D#-F-C
+### breakfree | I Want to Break Free | Queen | i want to break free,break free | noobnotes
+D  G     G     A         A-B
+D   G     G    ^C       B
+D   G     G      A       ^C      B     ^C      B
+### girlsfun | Girls Just Want to Have Fun | Cyndi Lauper | girls just want to have fun,cyndi lauper | noobnotes
+^D       ^D  ^D  ^D-^D ^D-^C B-AG-AB
+^D     ^D-^C B-AG-AB
+^E        ^D  ^D - ^C   ^C  B  A-B
+B              A        A      G    F#   G-C
+### photograph | Photograph | Ed Sheeran | photograph | noobnotes
+E      E     F#    G#    B   G#-G#
+G#-G#  G#   A-G#   F#   E       G#       F#
+### wolves | Wolves | Selena Gomez & Marshmello | wolves,selena gomez,marshmello | noobnotes
+F#       A       B - B          B           A      B - A
+A         A       E - E          E      D        E
+A    E   D   E-F#  A  E  D  E-F#
+### chandelier | Chandelier | Sia | chandelier | noobnotes
+^C# Bb-^C#  ^C   Bb     G#     F-F#-G#-^C#
+Bb       Bb   Bb-^C-^C#-^F#-^F
+### skyfall | Skyfall | Adele | skyfall,james bond,bond | noobnotes
+E       E     E      B
+E           E      E-^C
+E        E        E     ^E-^C-A
+A       G    A    G-G-A

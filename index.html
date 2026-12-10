@@ -456,8 +456,9 @@ const best=LS.get("best5",{}); /* nytt betyg 0–5, gamla 0–3 sparas inte vida
 /* ===== Låtknappar ===== */
 const CATMAP={lstheme:"film",tetris:"film",blinka:"barn",ode:"klassiskt",jingle:"jul",noak:"barn",countdown:"pop",pirate:"film",hedwig:"film",megalovania:"film",starwars:"film",imperial:"film",got:"film",furelise:"klassiskt",seven:"pop",smoke:"pop",nokia:"klassiskt",birthday:"barn",wewish:"jul",stillanatt:"jul",mary:"barn",jaws:"film"};
 SONGS.forEach(s=>{s.cat=s.cat||CATMAP[s.id]||"pop"});
+LS.get("web",[]).forEach(w=>{if(w&&w.id&&w.notes&&!SONGS.some(x=>x.id===w.id))SONGS.push(w)});
 let favs=new Set(LS.get("fav",[]));
-const CATS=[["fav","Stjärnmarkerade"],["jul","Jul"],["pop","Pop"],["film","Film & spel"],["klassiskt","Klassiskt"],["barn","Barnlåtar"],["alla","Alla"]];
+const CATS=[["fav","Stjärnmarkerade"],["jul","Jul"],["pop","Pop"],["film","Film & spel"],["klassiskt","Klassiskt"],["barn","Barnlåtar"],["webb","Från nätet"],["alla","Alla"]];
 let cat=LS.get("cat","jul");if(!CATS.some(c=>c[0]===cat))cat="jul";
 const inCat=s=>cat==="alla"||(cat==="fav"?favs.has(s.id):s.cat===cat);
 function cats(){$("cats").innerHTML=CATS.map(([k,l])=>`<button class="cat${k===cat?" sel":""}" data-c="${k}">${l} <small>${k==="alla"?SONGS.length:SONGS.filter(s=>k==="fav"?favs.has(s.id):s.cat===k).length}</small></button>`).join("")}
@@ -618,7 +619,32 @@ $("find").addEventListener("submit",e=>{e.preventDefault();audio();const q=$("q"
  const s=find(q);if(s){if(!inCat(s)){cat=s.cat;LS.set("cat",cat);cats();chips()}return load(s)}notFound(q)});
 
 let sampler=null,dict=null;
+/* ===== Webbsök (via egen Cloudflare-server mot noobnotes.net) ===== */
+const WEB_URL=LS.get("weburl","")||"";
+let webHits=[];
+function nnText(html){const t=document.createElement("textarea");t.innerHTML=String(html||"").replace(/<br\s*\/?>/gi,"\n").replace(/<\/p>/gi,"\n").replace(/<!--[\s\S]*?-->/g,"").replace(/<[^>]+>/g,"");return t.value.replace(/\u00a0/g," ").replace(/[\u2010-\u2015]/g,"-")}
+const NN_OCT={"_":2,".":3,"":4,"^":5,"*":6},NN_G=/^[._^*]?[A-G][#b]?(?:-+[._^*]?[A-G][#b]?)*$/,NN_T=/([._^*]?)([A-G])([#b]?)/g;
+function nnParse(html){const ph=[];let count=0;
+ for(const ln of nnText(html).split("\n")){const tk=ln.replace(/~/g,"").trim().split(/\s+/).filter(t=>t&&!/^-+$/.test(t));
+  if(tk.length<2||!tk.every(t=>NN_G.test(t)))continue;
+  const ns=[];for(const t of tk){const g=[...t.matchAll(NN_T)];for(const [,o,L,acc] of g)ns.push([L+acc+NN_OCT[o],g.length>1?.5:1])}
+  if(ns.length<2)continue;ns[ns.length-1][1]=2;count+=ns.length;ph.push(ns.map(([n,d])=>d===1?n:n+":"+d).join(" "));if(count>400)break}
+ return {notes:ph.join(" | "),count}}
+async function webSearch(q){
+ card(`<h2>Söker på nätet …</h2><p>Letar efter “${esc(q)}” bland pianotoner på noobnotes.net.</p>`);
+ try{const r=await fetch(WEB_URL.replace(/\/$/,"")+"/?q="+encodeURIComponent(q));const j=await r.json();if(!j.ok)throw 0;
+  webHits=(j.posts||[]).map(p=>{const t=nnText(p.title).trim(),[title,from]=t.split(/\s+-\s+/);const nn=nnParse(p.html);return{title:(title||t).slice(0,60),from:(from||"").slice(0,60),link:p.link,notes:nn.notes,count:nn.count}}).filter(h=>h.count>=8);
+  if(!webHits.length)return card(`<h2>Hittade inga toner</h2><p>Det fanns inga pianotoner till “${esc(q)}” på noobnotes.net. Testa låtens engelska namn, eller be Claude i projektet att leta på fler sajter.</p><div class="row">${sampler?`<button class="go" data-a="ai" data-q="${esc(q)}">Be Claude föreslå toner</button>`:""}<button data-a="own">Skriv egna toner</button><button data-a="close">Stäng</button></div>`);
+  card(`<h2>Hittade på nätet</h2><p>Välj en låt. Tonerna kommer från noobnotes.net och rytmen är förenklad.</p><div class="row" style="flex-direction:column;align-items:stretch">${webHits.slice(0,6).map((h,i)=>`<button ${i?"":'class="go" '}data-a="web" data-i="${i}">${esc(h.title)}${h.from?` <small style="opacity:.7">· ${esc(h.from)}</small>`:""}</button>`).join("")}<button data-a="close">Stäng</button></div>`);
+ }catch(e){card(`<h2>Sökningen fungerade inte</h2><p>Det gick inte att nå söktjänsten just nu. Kontrollera att iPaden har internet och försök igen.</p><div class="row"><button class="go" data-a="websearch" data-q="${esc(q)}">Försök igen</button><button data-a="close">Stäng</button></div>`)}
+}
+function webPick(i){const h=webHits[i];if(!h)return;const id="w_"+norm(h.title).replace(/[^a-z0-9]/g,"").slice(0,30);
+ let s=SONGS.find(x=>x.id===id);
+ if(!s){s={id,title:h.title,from:h.from,cat:"webb",keys:[h.title],tempo:100,notes:h.notes,src:"Toner från noobnotes.net, hämtade automatiskt. Rytmen är förenklad."};SONGS.push(s);
+  const w=LS.get("web",[]).filter(x=>x.id!==id);w.push(s);LS.set("web",w.slice(-60))}
+ close();cat="webb";LS.set("cat",cat);cats();load(s)}
 function notFound(q){
+ if(WEB_URL)return webSearch(q);
  card(`<h2>Den låten har jag inte än</h2><p>“${esc(q)}” finns inte bland mina ${SONGS.length} låtar. Appen kan inte söka på nätet själv, för webbläsaren stoppar det. Be Claude i Pianoläraren-projektet lägga till låten, så letar Claude upp och kollar tonerna. Du kan också skriva tonerna själv${sampler?" eller få ett snabbt förslag från Claude här (kan bli fel)":""}.</p>
  <div class="row">${sampler?`<button class="go" data-a="ai" data-q="${esc(q)}">Be Claude föreslå toner</button>`:""}<button data-a="own">Skriv egna toner</button><button data-a="close">Stäng</button></div>`);
 }
@@ -653,6 +679,8 @@ $("over").addEventListener("click",e=>{const b=e.target.closest("button");if(e.t
  if(a==="own")ownDialog($("q").value&&looksLikeNotes($("q").value)?$("q").value:"");
  if(a==="ownGo"){const t=$("ownT").value;if(!t.trim())return;close();load({id:"",title:"Mina toner",notes:t},true)}
  if(a==="ai")askAI(b.dataset.q);
+ if(a==="web")webPick(+b.dataset.i);
+ if(a==="websearch")webSearch(b.dataset.q);
 });
 let tt=null;function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("show"),3800)}
 
