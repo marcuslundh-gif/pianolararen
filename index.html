@@ -26,6 +26,18 @@ body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#33224d 0%,var(--bg)
 .app{height:100%;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto auto;gap:8px;padding:10px 14px 12px}
 h1{font:800 26px/1 "Baloo 2",sans-serif;margin:0;letter-spacing:.2px;white-space:nowrap}
 h1 span{color:var(--next)}
+.who{max-width:200px;gap:6px}.who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#set svg{fill:var(--next);stroke:none}
+.board{width:100%;border-collapse:collapse;margin:8px 0 4px;font:800 17px Nunito,sans-serif}
+.board td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.board td.r{text-align:right;color:var(--dim);font-weight:700}
+.board tr.me td{color:var(--next)}
+.board .n{font-family:"Baloo 2",sans-serif;letter-spacing:1px;text-transform:uppercase}
+.card input.name{flex:1;min-width:160px;font:700 20px Nunito,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:8px 12px;user-select:text;-webkit-user-select:text}
+.plist{display:flex;flex-direction:column;gap:6px;margin:8px 0;text-align:left}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border-radius:14px;padding:4px 4px 4px 14px;font-weight:800}
+.prow small{color:var(--dim);font-weight:700;margin-left:6px}
+.card h3{font:800 20px "Baloo 2",sans-serif;margin:14px 0 2px}
 .top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 form.find{flex:1 1 420px;display:flex;gap:8px;background:var(--panel);border-radius:16px;padding:6px;border:1px solid var(--line)}
 form.find input{flex:1;font:700 18px Nunito,sans-serif;background:transparent;border:0;color:var(--ink);padding:8px 10px;outline:none;user-select:text;-webkit-user-select:text}
@@ -140,6 +152,8 @@ button.big{font-size:18px;min-height:50px;padding:0 18px}
 <div class="app">
  <div class="top">
   <h1>Peaceful<span>piano</span></h1>
+  <button type="button" id="who" class="who" title="Byt spelare" aria-label="Byt spelare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="whoN"></span></button>
+  <button type="button" id="set" title="Inställningar" aria-label="Inställningar"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg></button>
   <form class="find" id="find" autocomplete="off">
    <input id="q" type="text" enterkeyhint="go" placeholder="Skriv eller säg en låt … t.ex. Death Note" aria-label="Låtnamn">
    <button type="button" id="micQ" title="Säg låtens namn" aria-label="Säg låtens namn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -457,13 +471,47 @@ function bandHit(n,sec,only){const act=(only||[...band]).filter(k=>fits().includ
 
 /* ===== Tillstånd ===== */
 let mode="idle",song=null,N=[],cur=0,miss=0,tries=0,lo=60,hi=84,keyEls={},demoT=null,tempo=100,pct=100,errs=new Set();
-const best=LS.get("best5",{}); /* nytt betyg 0–5, gamla 0–3 sparas inte vidare */
+/* ===== Profiler: stjärnor, favoriter och poäng sparas per profil (nyckel "<profil>_..."); topplistan är gemensam ===== */
+let profiles=LS.get("profiles",null),prof=LS.get("prof","");
+if(!profiles||!profiles.length){profiles=[{id:"p1",name:"Spelare 1"}];prof="p1";
+ const ob=LS.get("best5",null),of=LS.get("fav",null);if(ob)LS.set("p1_best5",ob);if(of)LS.set("p1_fav",of);
+ LS.set("profiles",profiles);LS.set("prof",prof)}
+if(!profiles.some(p=>p.id===prof)){prof=profiles[0].id;LS.set("prof",prof)}
+const P=k=>prof+"_"+k,newStats=()=>({pts:{},weeks:[],bestStreak:0});
+let best=LS.get(P("best5"),{}); /* betyg 0–5 per låt */
+let favs=new Set(LS.get(P("fav"),[])),stats=LS.get(P("stats"),newStats());
+const profName=id=>(profiles.find(p=>p.id===(id||prof))||{}).name||"";
+const totalOf=st=>Object.values(st.pts||{}).reduce((a,b)=>a+b,0);
+/* veckonummer räknat från måndagar, så att veckostreaken blir antal veckor i rad med minst en spelad låt */
+function weekNo(d=new Date()){const m=new Date(d);m.setHours(12,0,0,0);m.setDate(m.getDate()-((m.getDay()+6)%7));return Math.round(m.getTime()/6048e5)}
+function streakOf(st){const w=[...new Set(st.weeks||[])].sort((a,b)=>b-a),now=weekNo();if(!w.length||w[0]<now-1)return 0;let n=1;while(n<w.length&&w[n]===w[n-1]-1)n++;return n}
+function boardUp(){let b=LS.get("board",[]).filter(e=>e.id!==prof&&profiles.some(p=>p.id===e.id));
+ b.push({id:prof,name:profName(),pts:totalOf(stats),streak:Math.max(stats.bestStreak||0,streakOf(stats))});
+ b.sort((x,y)=>y.pts-x.pts||y.streak-x.streak);LS.set("board",b.slice(0,8))}
+function boardHtml(){const b=LS.get("board",[]);if(!b.length)return "<p>Ingen har poäng än. Spela en låt!</p>";
+ return `<table class="board">${b.map((e,i)=>`<tr class="${e.id===prof?"me":""}"><td>${i+1}.</td><td class="n">${esc(e.name)}</td><td class="r">${e.pts} p</td><td class="r">🔥 ${e.streak} v</td></tr>`).join("")}</table><p style="margin:2px 0 0;font-size:14px">Poäng = bästa resultatet på varje låt. 🔥 = bästa veckostreak (veckor i rad med minst en spelad låt).</p>`}
+function setWho(){$("whoN").textContent=profName()}
+function setProf(id){prof=id;LS.set("prof",id);best=LS.get(P("best5"),{});favs=new Set(LS.get(P("fav"),[]));stats=LS.get(P("stats"),newStats());setWho();cats();chips();setStar()}
+function whoCard(){card(`<h2>Vem spelar?</h2><div class="row">${profiles.map(p=>`<button ${p.id===prof?'class="go" ':""}data-a="pick" data-id="${p.id}">${esc(p.name)}</button>`).join("")}</div>
+ <h3>🏆 Topplista</h3>${boardHtml()}<div class="row"><button data-a="settings">★ Inställningar</button><button data-a="close">Stäng</button></div>`)}
+function boardCard(){card(`<h2>🏆 Topplista</h2>${boardHtml()}<div class="row"><button class="go" data-a="close">Stäng</button></div>`)}
+function settingsCard(){card(`<h2>Inställningar</h2><p>Ny profil: skriv ett namn och tryck Skapa.</p>
+ <div class="row"><input class="name" id="newName" maxlength="14" placeholder="Namn" enterkeyhint="done" autocomplete="off"><button class="go" data-a="create">Skapa</button></div>
+ <h3>Profiler</h3><div class="plist">${profiles.map(p=>`<div class="prow"><span>${esc(p.name)}<small>${totalOf(LS.get(p.id+"_stats",newStats()))} p</small></span>${profiles.length>1?`<button data-a="del" data-id="${p.id}" title="Ta bort ${esc(p.name)}" aria-label="Ta bort ${esc(p.name)}">✕</button>`:""}</div>`).join("")}</div>
+ <div class="row"><button data-a="close">Klar</button></div>`);
+ const i=$("newName");i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();createProf()}})}
+function createProf(){const n=$("newName").value.trim().replace(/\s+/g," ").slice(0,14);
+ if(!n){$("newName").focus();return toast("Skriv ett namn först")}
+ if(profiles.some(p=>p.name.toLowerCase()===n.toLowerCase()))return toast("Det namnet finns redan");
+ const id="p"+Date.now().toString(36);profiles.push({id,name:n});LS.set("profiles",profiles);close();setProf(id);boardUp();toast("Hej "+n+"! Nu spelar du.")}
+function delProf(id){profiles=profiles.filter(p=>p.id!==id);LS.set("profiles",profiles);
+ ["best5","fav","stats"].forEach(k=>{try{localStorage.removeItem("pl_"+id+"_"+k)}catch(e){}});
+ LS.set("board",LS.get("board",[]).filter(e=>e.id!==id));if(prof===id)setProf(profiles[0].id);settingsCard()}
 
 /* ===== Låtknappar ===== */
 const CATMAP={lstheme:"film",tetris:"film",blinka:"barn",ode:"klassiskt",jingle:"jul",noak:"barn",countdown:"pop",pirate:"film",hedwig:"film",megalovania:"film",starwars:"film",imperial:"film",got:"film",furelise:"klassiskt",seven:"pop",smoke:"pop",nokia:"klassiskt",birthday:"barn",wewish:"jul",stillanatt:"jul",mary:"barn",jaws:"film"};
 SONGS.forEach(s=>{s.cat=s.cat||CATMAP[s.id]||"pop"});
 LS.get("web",[]).forEach(w=>{if(w&&w.id&&w.notes&&!SONGS.some(x=>x.id===w.id))SONGS.push(w)});
-let favs=new Set(LS.get("fav",[]));
 const CATS=[["fav","Stjärnmarkerade"],["jul","Jul"],["pop","Pop"],["film","Film & spel"],["klassiskt","Klassiskt"],["barn","Barnlåtar"],["webb","Från nätet"],["alla","Alla"]];
 let cat=LS.get("cat","jul");if(!CATS.some(c=>c[0]===cat))cat="jul";
 const inCat=s=>cat==="alla"||(cat==="fav"?favs.has(s.id):s.cat===cat);
@@ -540,7 +588,7 @@ function flash(m,cls){const k=keyEls[m];if(!k)return;k.classList.remove(cls);voi
 function load(s,isOwn){
  stopDemo();mode="idle";song=s;const p=parse(s.notes,s.thumb);N=p.notes;
  if(!N.length){toast("Hittade inga toner att spela");song=null;return}
- cur=0;miss=0;tries=0;errs=new Set();tempo=s.tempo||90;setPct(100);
+ cur=0;miss=0;tries=0;phMiss=0;errs=new Set();tempo=s.tempo||90;setPct(100);userPct=100;
  for(const el of blocks.values())el.remove();blocks.clear();
  range();buildKb();
  $("title").innerHTML=esc(s.title)+(s.ai?`<span class="tag">AI-förslag, kan ha fel toner</span>`:"")+(isOwn?`<span class="tag">Egna toner</span>`:"");
@@ -551,17 +599,19 @@ function load(s,isOwn){
  harmonize(N);drawBand();setStar();mode="idle";listen();
 }
 function setStar(){const b=$("star");b.hidden=!song||!song.id;const on=!!song&&favs.has(song.id);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);b.title=on?"Ta bort stjärnan":"Stjärnmarkera låten"}
-$("star").onclick=()=>{if(!song||!song.id)return;if(favs.has(song.id)){favs.delete(song.id);toast("Borttagen från Stjärnmarkerade")}else{favs.add(song.id);toast("Sparad i Stjärnmarkerade")}LS.set("fav",[...favs]);setStar();cats();chips()};
+$("star").onclick=()=>{if(!song||!song.id)return;if(favs.has(song.id)){favs.delete(song.id);toast("Borttagen från Stjärnmarkerade")}else{favs.add(song.id);toast("Sparad i Stjärnmarkerade")}LS.set(P("fav"),[...favs]);setStar();cats();chips()};
 function input(m,via){
  if(!song||mode!=="play"||cur>=N.length)return;
  const want=N[cur].m;
  const ok=via==="tap"||via==="key"?m===want:((m-want)%12===0);
  if(ok){flash(want,"good");bandHit(N[cur],60/bpm()*N[cur].d);cur++;tries=0;
   const s=$("say");s.className="say ok";s.innerHTML=["<b>Snyggt!</b>","<b>Rätt!</b>","<b>Bra!</b>","<b>Ja!</b>"][cur%4];
+  if(cur<N.length&&N[cur].start){if(!phMiss&&pct<userPct){setPct(Math.min(userPct,pct+10));toast("Bra! Tempot höjs till "+pct+" %")}phMiss=0}
   if(cur>=N.length)return setTimeout(done,350);
   setTimeout(mark,via==="mic"?120:180);
  }else{
-  errs.add(cur);miss=errs.size;tries++;flash(m,"bad");
+  errs.add(cur);miss=errs.size;tries++;flash(m,"bad");phMiss++;
+  if(phMiss===2&&pct-10>=Math.max(40,userPct-30)){setPct(pct-10);toast("Tempot sänkt till "+pct+" % så att det blir lugnare")}
   $("say").className="say";$("say").innerHTML=`Det var <b>${esc(nm(m))}</b>, leta efter <b>${esc(nm(want))}</b>`;
   if(tries>=2){tone(want,.6,.22);mark()}
  }
@@ -569,13 +619,21 @@ function input(m,via){
 function phraseStart(i){i=Math.min(i,N.length-1);while(i>0&&!N[i].start)i--;return Math.max(0,i)}
 function done(){
  const ok=N.length-errs.size,p=ok/N.length,st=p>=.95?5:p>=.85?4:p>=.7?3:p>=.5?2:p>=.25?1:0;
- if(!song.ai&&song.id&&(best[song.id]==null||best[song.id]<st)){best[song.id]=st;LS.set("best5",best)}
+ if(!song.ai&&song.id&&(best[song.id]==null||best[song.id]<st)){best[song.id]=st;LS.set(P("best5"),best)}
+ /* poäng: 10 per rätt ton på första försöket + 100 per stjärna, gånger tempot (50–150 %). Bästa resultatet per låt räknas. */
+ const sp=Math.round((ok*10+st*100)*Math.min(1.5,Math.max(.5,pct/100)));let gain=0,prev=0;
+ if(!song.ai&&song.id){prev=stats.pts[song.id]||0;if(sp>prev){stats.pts[song.id]=sp;gain=sp-prev}}
+ const wk=weekNo();if(!(stats.weeks||[]).includes(wk))stats.weeks=[...(stats.weeks||[]),wk].slice(-60);
+ const strk=streakOf(stats);stats.bestStreak=Math.max(stats.bestStreak||0,strk);LS.set(P("stats"),stats);boardUp();
+ const rank=LS.get("board",[]).findIndex(e=>e.id===prof)+1;
+ const ptsLine=song.ai||!song.id?"":gain?`<b>+${gain} poäng</b>${prev?" (nytt rekord på låten!)":""} · totalt ${totalOf(stats)} p${rank?` · plats ${rank} på topplistan`:""}`:`${sp} poäng. Ditt rekord på låten är ${prev} p.`;
  chips();laneDraw();mark();mode="done";
  [0,4,7,12].forEach((d,i)=>setTimeout(()=>tone(72+d,.3,.18),i*110));
  const head=["Bra kämpat!","Bra start!","Det går framåt!","Bra!","Jättebra!","Perfekt!"][st];
  card(`<h2>${head}</h2><div class="stars">${"★".repeat(st)}<i>${"★".repeat(5-st)}</i></div>
   <p>${ok} av ${N.length} toner rätt på första försöket${errs.size?`, ${errs.size} med fel`:""}. Tempo ${pct} %.${st<5?" Spela igen för fler stjärnor!":""}</p>
-  <div class="row"><button class="go" data-a="again">Spela igen</button><button data-a="listen1">Lyssna igen</button><button data-a="close">Välj ny låt</button></div>`);
+  ${ptsLine?`<p style="color:var(--ink)">${ptsLine}<br>🔥 Veckostreak: ${strk} ${strk===1?"vecka":"veckor"} i rad</p>`:""}
+  <div class="row"><button class="go" data-a="again">Spela igen</button><button data-a="board">🏆 Topplista</button><button data-a="listen1">Lyssna igen</button><button data-a="close">Välj ny låt</button></div>`);
 }
 $("back").onclick=()=>{if(!song)return;stopDemo();mode="play";setMode("play");cur=Math.max(0,cur-1);tries=0;mark()};
 $("again").onclick=()=>{if(!song)return;stopDemo();setMode("play");cur=phraseStart(cur>=N.length?N.length-1:cur);tries=0;mark()};
@@ -583,8 +641,10 @@ $("again").onclick=()=>{if(!song)return;stopDemo();setMode("play");cur=phraseSta
 /* tempo i procent: 100 % = låtens eget tempo */
 function setPct(v){pct=Math.max(40,Math.min(160,v));$("tempo").value=pct;$("tv").textContent=pct+" %"}
 const bpm=()=>tempo*pct/100;
-$("tempo").oninput=e=>setPct(+e.target.value);
-$("tReset").onclick=()=>{setPct(100);toast("Tempo återställt till låtens tempo")};
+$("tempo").oninput=e=>{setPct(+e.target.value);userPct=pct};
+$("tReset").onclick=()=>{setPct(100);userPct=100;toast("Tempo återställt till låtens tempo")};
+/* automatiskt tempo: två missar i samma fras sänker 10 % (högst 30 % under valt tempo), en fras utan miss höjer 10 % tillbaka */
+let userPct=100,phMiss=0;
 
 /* Lägen: idle (välj), listen (appen spelar hela låten), play (du spelar, appen väntar) */
 function setMode(m){mode=m;
@@ -605,7 +665,7 @@ function listen(){
 }
 function playSelf(){
  if(!song)return;audio();if(demoT){clearTimeout(demoT);demoT=null}close();
- cur=0;miss=0;tries=0;errs=new Set();setMode("play");mark();
+ cur=0;miss=0;tries=0;phMiss=0;errs=new Set();setMode("play");mark();
  if(!micT)micOn(true);
 }
 $("demo").onclick=()=>{if(mode==="listen")stopDemo();else listen()};
@@ -695,7 +755,13 @@ $("over").addEventListener("click",e=>{const b=e.target.closest("button");if(e.t
  if(a==="close")close();
  if(a==="listen1"){close();listen()}
  if(a==="again"){close();playSelf()}
- if(a==="faster"){close();setPct(pct+10);listen()}
+ if(a==="faster"){close();setPct(pct+10);userPct=pct;listen()}
+ if(a==="board")boardCard();
+ if(a==="pick"){close();if(b.dataset.id!==prof){setProf(b.dataset.id);toast("Hej "+profName()+"!")}}
+ if(a==="settings")settingsCard();
+ if(a==="create")createProf();
+ if(a==="del")card(`<h2>Ta bort ${esc(profName(b.dataset.id))}?</h2><p>Profilens stjärnor, favoriter och poäng försvinner och kan inte tas tillbaka.</p><div class="row"><button class="go" data-a="delYes" data-id="${b.dataset.id}">Ta bort</button><button data-a="settings">Avbryt</button></div>`);
+ if(a==="delYes")delProf(b.dataset.id);
  if(a==="own")ownDialog($("q").value&&looksLikeNotes($("q").value)?$("q").value:"");
  if(a==="ownGo"){const t=$("ownT").value;if(!t.trim())return;close();load({id:"",title:"Mina toner",notes:t},true)}
  if(a==="ai")askAI(b.dataset.q);
@@ -801,6 +867,7 @@ $("micQ").addEventListener("click",()=>{
 
 /* ===== Start ===== */
 setNames();setSnd();cats();chips();$("dice").onclick=slump;
+setWho();$("who").onclick=whoCard;$("set").onclick=settingsCard;
 /* ===== Helskärm: Fullscreen API där det finns (iPad Safari via webkit-prefix), annars tips om hemskärmen ===== */
 (()=>{const d=document,el=d.documentElement,b=$("fs");
  const standalone=navigator.standalone||matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
