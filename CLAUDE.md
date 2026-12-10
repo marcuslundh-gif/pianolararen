@@ -1,4 +1,4 @@
-# Pecefulpiano (tidigare Pianoläraren)
+# Peacefulpiano (tidigare Pianoläraren)
 
 Pianoapp för iPad (liggande) för två barn, 9 och 12 år, som spelar på en Yamaha PSR-E453. Svara på kort, faktabaserad svenska.
 
