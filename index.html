@@ -79,8 +79,10 @@ button svg{width:22px;height:22px}
 .ins:disabled{opacity:.22}
 @media (max-width:1100px){.ins span{display:none}.ins{min-width:44px;min-height:44px}}
 .hear{font-size:13px;color:var(--dim);white-space:nowrap}
-.mpanel{display:flex;align-items:center;gap:10px}
-.meter{position:relative;width:120px;height:12px;border-radius:6px;background:#120c1b;overflow:hidden;border:1px solid var(--line)}
+.hear:not(:empty){order:5;flex:1 0 100%}
+.mpanel{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.msrc{font:700 13px Nunito,sans-serif;color:var(--dim)}
+.meter{position:relative;width:180px;height:16px;border-radius:8px;background:#3a2f4d;overflow:hidden;border:1px solid rgba(255,255,255,.35)}
 .meter i{position:absolute;left:0;top:0;bottom:0;background:var(--ok);width:0}
 .meter s{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--next)}
 .heard{font:800 15px Nunito,sans-serif;color:var(--ink);min-width:92px}
@@ -453,7 +455,7 @@ function drawBand(){const f=fits();$("band").innerHTML=INS.map(([k,l,svg])=>{con
  return `<button class="ins${on?" on":""}" data-k="${k}" ${ok?"":"disabled"} aria-pressed="${on}" title="${l}${ok?"":" passar inte den här låten"}"><svg viewBox="0 0 24 24">${svg}</svg><span>${l}</span></button>`}).join("")}
 $("band").addEventListener("click",e=>{const b=e.target.closest(".ins");if(!b||b.disabled)return;const k=b.dataset.k;audio();
  if(band.has(k))band.delete(k);else{band.add(k);const n=N[cur]||N[0];if(n)bandHit(n,.6,[k])}LS.set("band",[...band]);drawBand();
- if(band.size&&micT)toast("Tips: använd hörlurar i iPaden, så hör mikrofonen bara keyboardet")});
+ if(band.size&&micT&&!usbIn)toast("Tips: använd hörlurar i iPaden, så hör mikrofonen bara keyboardet")});
 /* --- ljud --- */
 function bOut(){const a=audio();if(!bandOut){bandOut=a.createGain();bandOut.gain.value=.55;bandOut.connect(master)}return a}
 function osc(a,type,f,t,dur,vol,opt={}){const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(opt.to)o.frequency.exponentialRampToValueAtTime(opt.to,t+(opt.tt||.1));if(opt.det)o.detune.value=opt.det;
@@ -789,9 +791,9 @@ function setSnd(){$("snd").textContent=sound?"Ljud på":"Ljud av";$("snd").class
 $("snd").onclick=()=>{sound=!sound;LS.set("snd",sound);setSnd();audio()};
 
 /* ===== Mikrofon: hör det riktiga keyboardet (YIN-tonhöjd + väntar extra på rätt ton) ===== */
-let mic=null,an=null,buf=null,micT=null,sens=LS.get("sens",6),floor=.002;
+let mic=null,an=null,buf=null,micT=null,usbIn=false,sens=LS.get("sens",6),floor=.002;
 const MS=document.createElement("div");MS.className="mpanel";
-MS.innerHTML=`<div class="meter"><i id="lvl"></i><s id="thr"></s></div><div class="heard" id="heard">–</div><label class="sens">Känslighet <input type="range" id="sens" min="1" max="10" step="1" value="${sens}"></label>`;
+MS.innerHTML=`<span class="msrc" id="msrc">Ljud in</span><div class="meter"><i id="lvl"></i><s id="thr"></s></div><div class="heard" id="heard">–</div><label class="sens">Känslighet <input type="range" id="sens" min="1" max="10" step="1" value="${sens}"></label>`;
 function thr(){return Math.max(floor*(1.2+.1*(10-sens)),.008*Math.pow(.6,sens-1))}
 function yin(sr){
  an.getFloatTimeDomainData(buf);const n=buf.length,W=n>>1;let rms=0;for(let i=0;i<n;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/n);
@@ -846,7 +848,8 @@ async function micOn(quiet){
   mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
   audio();if(ac.state!=="running"){try{await ac.resume()}catch(e){}}
   const src=ac.createMediaStreamSource(mic);an=ac.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=0;buf=new Float32Array(an.fftSize);src.connect(an);
-  $("hear").replaceChildren(MS);$("sens").oninput=e=>{sens=+e.target.value;LS.set("sens",sens)};
+  const lb=(mic.getAudioTracks()[0]||{}).label||"";usbIn=/usb|yamaha|psr|keyboard|line/i.test(lb);
+  $("hear").replaceChildren(MS);$("msrc").textContent=usbIn?"Ljud in: kabel":"Ljud in: "+(lb||"mikrofon");$("msrc").title=lb;$("sens").oninput=e=>{sens=+e.target.value;LS.set("sens",sens)};
   micT=setInterval(micLoop,40);$("listen").classList.add("on");$("listen").lastChild.textContent="Lyssnar";
   toast("Jag lyssnar! Spela på keyboardet eller på skärmen.");
  }catch(e){
@@ -855,7 +858,7 @@ async function micOn(quiet){
   card(`<h2>Mikrofonen startar inte</h2><p>${https?"Sidan måste öppnas via en https-adress för att Safari ska tillåta mikrofonen.":"Mikrofonen är blockerad här. Inne i Claude går den inte att använda. Öppna den fristående sidan i Safari: <a href='https://marcuslundh-gif.github.io/pianolararen/' style='color:#ff7a59;font-weight:800'>marcuslundh-gif.github.io/pianolararen</a>. Om Safari frågar, välj Tillåt (aA-menyn → Webbplatsinställningar → Mikrofon)."}</p><div class="row"><button class="go" data-a="close">Okej</button></div>`);
  }
 }
-function micOff(){clearInterval(micT);micT=null;mic&&mic.getTracks().forEach(t=>t.stop());mic=null;$("listen").classList.remove("on");$("listen").lastChild.textContent="Hör keyboardet";$("hear").textContent=midi?"MIDI ansluten":"";try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}}
+function micOff(){clearInterval(micT);micT=null;usbIn=false;mic&&mic.getTracks().forEach(t=>t.stop());mic=null;$("listen").classList.remove("on");$("listen").lastChild.textContent="Hör keyboardet";$("hear").textContent=midi?"MIDI ansluten":"";try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}}
 $("listen").onclick=()=>micT?micOff():micOn();
 
 /* ===== USB-MIDI (Chrome/Edge på dator; Safari på iPad saknar Web MIDI) ===== */
