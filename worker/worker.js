@@ -126,12 +126,48 @@ async function tuneonmusic(q) {
 
 const SOURCES = [noobnotes, pianoletternotes, tuneonmusic];
 
+/* ---------- Familjens poäng (Cloudflare KV) ----------
+   Ett dokument per familjekod: { v, profiles:{id:{name,t}}, del:{id:t}, data:{id:{pts,best,fav,favT,weeks,bestStreak,wk}} }.
+   Servern slår ihop det som skickas med det som finns (högsta poäng per låt vinner, veckor slås ihop),
+   så två enheter kan spela samtidigt utan att skriva över varandra. Samma sammanslagning finns i appen. */
+const maxMap = (a = {}, b = {}) => { const o = { ...a }; for (const k in b) if (!(o[k] >= b[k])) o[k] = b[k]; return o; };
+function mergeDoc(a, b) {
+  a = a || {}; b = b || {};
+  const out = { v: 1, profiles: {}, del: maxMap(a.del, b.del), data: {} };
+  for (const src of [a, b]) for (const [id, p] of Object.entries(src.profiles || {})) { const c = out.profiles[id]; if (!c || (p.t || 0) > (c.t || 0)) out.profiles[id] = { name: String(p.name || "").slice(0, 14), t: p.t || 0 }; }
+  for (const id of Object.keys(out.profiles)) if (out.del[id] && out.del[id] >= (out.profiles[id].t || 0)) delete out.profiles[id];
+  for (const id of Object.keys(out.profiles)) {
+    const x = (a.data || {})[id] || {}, y = (b.data || {})[id] || {}, wk = {};
+    for (const w of new Set([...Object.keys(x.wk || {}), ...Object.keys(y.wk || {})])) wk[w] = maxMap((x.wk || {})[w], (y.wk || {})[w]);
+    const favFrom = (y.favT || 0) > (x.favT || 0) ? y : x;
+    out.data[id] = { pts: maxMap(x.pts, y.pts), best: maxMap(x.best, y.best), fav: favFrom.fav || [], favT: favFrom.favT || 0,
+      weeks: [...new Set([...(x.weeks || []), ...(y.weeks || [])])].sort((p, q) => p - q).slice(-300),
+      bestStreak: Math.max(x.bestStreak || 0, y.bestStreak || 0), wk };
+  }
+  return out;
+}
+async function family(req, env, code, json) {
+  if (!env.SCORES) return json({ ok: false, error: "no storage" }, 500);
+  if (!/^[a-z0-9-]{6,40}$/.test(code)) return json({ ok: false, error: "bad code" }, 400);
+  const key = "fam:" + code, stored = await env.SCORES.get(key, "json");
+  if (req.method === "GET") return json({ ok: true, doc: stored || mergeDoc() });
+  if (req.method !== "POST") return json({ ok: false }, 405);
+  const body = await req.text();
+  if (body.length > 300000) return json({ ok: false, error: "too big" }, 413);
+  let doc; try { doc = JSON.parse(body); } catch (e) { return json({ ok: false, error: "bad json" }, 400); }
+  const merged = mergeDoc(stored, doc);
+  await env.SCORES.put(key, JSON.stringify(merged));
+  return json({ ok: true, doc: merged });
+}
+
 export default {
-  async fetch(req) {
+  async fetch(req, env) {
     const url = new URL(req.url);
-    const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET" };
-    const json = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json", ...extra } });
+    const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
+    const json = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store", ...extra } });
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+    const fm = url.pathname.match(/^\/fam\/([^/]+)\/?$/);
+    if (fm) return family(req, env, decodeURIComponent(fm[1]).toLowerCase(), json);
     const q = (url.searchParams.get("q") || "").trim().slice(0, 80);
     if (!q) return json({ ok: true, hello: "Peacefulpiano", sources: SOURCES.map(s => s.name) });
     const res = await Promise.allSettled(SOURCES.map(s => s(q)));

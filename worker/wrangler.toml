@@ -1,3 +1,8 @@
 name = "peacefulpiano-sok"
 main = "worker.js"
 compatibility_date = "2026-12-01"
+
+# Familjens profiler och poäng (en nyckel per familjekod: "fam:<kod>")
+[[kv_namespaces]]
+binding = "SCORES"
+id = "f0d7ebdec0cc4983830f6602018265c8"
